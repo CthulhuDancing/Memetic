@@ -33,29 +33,3 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 3
-
-  publish-queue-test:
-    needs: build
-    if: github.ref == 'refs/heads/codex/reuse-shares' && contains(github.event.head_commit.message, '[publish-queue]')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v5
-        with:
-          name: Memetic-debug
-      - name: Publish queue test
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          mv app-debug.apk Memetic-0.4.0-debug.apk
-          digest=$(sha256sum Memetic-0.4.0-debug.apk | cut -d' ' -f1)
-          gh release create v0.4.0-queue-test Memetic-0.4.0-debug.apk \
-            --target "$GITHUB_SHA" --prerelease --title "Memetic 0.4.0 · Session queue" \
-            --notes "Uninstall the earlier debug build first because the signing key changed. Install the ARM64 APK under Assets. Share a public Instagram or X video and tap **Save**. Add another with **Queue**. Downloads run one at a time. **Clear** removes only history. Closing the window clears the session and leaves saved videos in Gallery.
-
-          [Source and build instructions](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA) · [Licenses](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA/app/src/main/assets/licenses)
-
-          SHA-256 \`$digest\`"
