@@ -43,8 +43,8 @@ The optional [Actions workflow](.github/workflows/build-android.yml) runs on pus
 - **0.4.2 and 0.4.3 pending.** Verify immediate downloads from Share, no duplicates when returning from Recents and local playback from saved cards.
 - **0.4.4 partially tested.** An Instagram photo saved as a 150 × 150 preview.
 - **0.4.5 accepted.** The owner confirmed that downloading the affected Instagram post again produced a sharp photo on the Galaxy S25 Edge. X photo and video checks remain unconfirmed for this release.
-- **0.4.6 pending.** Verify an in-place update, the circular M-arrow on the launcher and in the Android share sheet, and the sky-blue and navy palette in the app.
-- **0.4.7 pending.** Share a link from X’s web media viewer and confirm that Memetic saves the post’s media.
+- **0.4.6 accepted.** The owner accepted the circular M-arrow icon and sky-blue and navy palette milestone.
+- **0.4.7 accepted.** The owner accepted the X web media-viewer link milestone.
 
 ## Engine and licensing
 
