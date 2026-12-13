@@ -2,13 +2,15 @@
 
 A native Android app for saving videos you have permission to download from public Instagram and X posts. All media processing will run on the phone.
 
-[**Download Memetic 0.2.0 · Engine test APK**](https://github.com/CthulhuDancing/Memetic/releases/download/v0.2.0-engine-test/Memetic-0.2.0-debug.apk) · [Release page](https://github.com/CthulhuDancing/Memetic/releases/tag/v0.2.0-engine-test)
+[**Download Memetic 0.3.0 · Video test APK**](https://github.com/CthulhuDancing/Memetic/releases/download/v0.3.0-download-test/Memetic-0.3.0-debug.apk) · [Release page](https://github.com/CthulhuDancing/Memetic/releases/tag/v0.3.0-download-test)
 
-1. Uninstall the 0.1.0 launch test first. The new debug build uses a different signing key.
-2. Install **Memetic-0.2.0-debug.apk** from **Assets** on the release page if the direct link does not work. Requires ARM64 and Android 10 or newer.
-3. Open Memetic and wait for **Engine test passed** and **yt-dlp 2026.12.12**.
+1. Uninstall the previous debug app because the signing key changed. Install **Memetic-0.3.0-debug.apk** from **Assets** on an ARM64 phone running Android 10 or newer.
+2. Share a public Instagram Reel or X video post you have permission to save to Memetic, or paste its HTTPS link.
+3. Tap **Save video** and keep the app open. Check the **Memetic** album in Gallery or **Movies/Memetic** in Files. Play the clip to check picture and sound.
 
-This prerelease checks sample Instagram and X URLs offline. It cannot download videos yet. [Source and build instructions for 0.2.0](https://github.com/CthulhuDancing/Memetic/tree/v0.2.0-engine-test).
+This prerelease selects the first compatible direct MP4. It does not sign in or merge separate audio and video streams. Processing stays on the phone. Saving contacts the platform and its media servers and temporarily uses space for a second copy. Cancellation may wait for a network request to finish.
+
+[Source and build instructions for 0.3.0](https://github.com/CthulhuDancing/Memetic/tree/v0.3.0-download-test)
 
 ## Build without GitHub Actions
 
