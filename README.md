@@ -19,7 +19,7 @@ Use JDK 17, Android SDK 36, Build Tools 36.0.0 and the Gradle 8.14.3 wrapper. Th
 
 In the dedicated Cloud workspace, run `source /workspace/.memetic-tools/activate.sh` and use the preinstalled `gradle` in place of `./gradlew`. The APK path is the same. Keep debug keys and binaries outside version control.
 
-The optional [Actions workflow](.github/workflows/build-android.yml) builds on creation of the scaffold branch. Manual dispatch becomes available once the workflow is on the default branch. The zipped APK artifact expires after three days.
+The optional [Actions workflow](.github/workflows/build-android.yml) builds only when its own file changes on the scaffold branch. Manual dispatch becomes available once the workflow is on the default branch. The zipped APK artifact expires after three days.
 
 ## Next milestones
 
