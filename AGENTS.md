@@ -6,3 +6,4 @@
 - Build in Cloud first. Source `/workspace/.memetic-tools/activate.sh` when available and use its matching Gradle or the wrapper. Run `:app:assembleDebug :app:lintDebug`, relevant tests and APK signature verification. Review the diff and fix failures before handoff. Avoid paid runners and routine Actions runs.
 - Keep processing on Android. Support authorized public Instagram and X videos only. Minimize permissions and dependencies. No backend, accounts, ads, analytics or telemetry.
 - Validate installation and launch before adding extraction. Distinguish build checks from actual device results.
+- When a milestone passes its acceptance checks, merge its branch into `main` and push. Verify that GitHub’s `main` contains the milestone tip, then delete that branch on GitHub and locally. Keep unfinished branches open.
