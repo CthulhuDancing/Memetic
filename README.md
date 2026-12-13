@@ -14,10 +14,10 @@ Use JDK 17, Android SDK 36, Build Tools 36.0.0 and the Gradle 8.14.3 wrapper. Th
 
 ```sh
 ./gradlew :app:assembleDebug :app:lintDebug
-"$ANDROID_HOME/build-tools/36.0.0/apksigner" verify app/build/outputs/apk/debug/app-debug.apk
+./scripts/verify-apk.sh
 ```
 
-In the dedicated Cloud workspace, run `source /workspace/.memetic-tools/activate.sh` and use the preinstalled `gradle` in place of `./gradlew`. The APK path is the same. Keep debug keys and binaries outside version control.
+In the dedicated Cloud workspace, run `source /workspace/.memetic-tools/activate.sh` and use the preinstalled `gradle` in place of `./gradlew`. The APK is at `app/build/outputs/apk/debug/app-debug.apk`. The script checks signing, ZIP alignment, package name and launcher, then prints the SHA-256 digest. Keep debug keys and binaries outside version control.
 
 The optional [Actions workflow](.github/workflows/build-android.yml) runs on pushes to the scaffold branch only when the head commit message includes `[verify-apk]`. Manual dispatch becomes available once the workflow is on the default branch. The zipped APK artifact expires after three days.
 
