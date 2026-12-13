@@ -1,6 +1,6 @@
 # Memetic
 
-A native Android app for saving videos you have permission to download from public Instagram and X posts. All media processing will run on the phone.
+Memetic saves public Instagram and X videos directly to your Android phone. It’s designed for people comfortable installing a signed APK from GitHub who want a simple way to save videos they have permission to download. It runs on the device without a Memetic server, account, ads or analytics.
 
 [**Download Memetic 0.4.3 · Signed APK**](https://github.com/CthulhuDancing/Memetic/releases/download/v0.4.3/Memetic-0.4.3.apk) · [Release page](https://github.com/CthulhuDancing/Memetic/releases/tag/v0.4.3)
 
@@ -16,6 +16,10 @@ This prerelease selects the first compatible direct MP4. It does not sign in or 
 [Source and build instructions for 0.4.3](https://github.com/CthulhuDancing/Memetic/tree/v0.4.3)
 
 [Signing and certificate verification](https://github.com/CthulhuDancing/Memetic/blob/v0.4.3/SIGNING.md)
+
+## Project direction
+
+The current focus is keeping the share, download and playback flow reliable. The [exploratory roadmap](docs/ROADMAP.md) collects optional ideas with no release commitments. The [connected accounts research](docs/CONNECTED_ACCOUNTS.md) explains why a post you can watch in another app may be unavailable to Memetic.
 
 ## Build without GitHub Actions
 
@@ -33,7 +37,7 @@ The optional [Actions workflow](.github/workflows/build-android.yml) runs on pus
 ## Device checks
 
 - **0.1.0 passed.** The owner installed the GitHub prerelease and confirmed the launch screen on December 12, 2026.
-- **0.2.0 passed.** The owner confirmed that yt-dlp 2026.12.12 started on Android and recognized both sample URLs offline. Live downloads remain untested.
+- **0.2.0 passed.** The owner confirmed that yt-dlp 2026.12.12 started on Android and recognized both sample URLs offline. That check covered URL recognition only.
 - **0.3.0 downloads passed.** The owner confirmed Instagram and X downloads by paste and Android sharing. Repeated shares opened new instances. A private video was inaccessible and one other failure could not be reproduced. Device cancellation remains unconfirmed.
 - **0.4.1 accepted.** The first signed queue build received positive device feedback. Shared links required an extra Save tap.
 - **0.4.2 and 0.4.3 pending.** Verify immediate downloads from Share, no duplicates when returning from Recents and local playback from saved cards.
