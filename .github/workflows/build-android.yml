@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
   push:
     branches: [codex/android-scaffold]
-    paths: [.github/workflows/build-android.yml]
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[verify-apk]')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
