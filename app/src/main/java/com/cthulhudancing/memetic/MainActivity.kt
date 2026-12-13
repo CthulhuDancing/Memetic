@@ -38,14 +38,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
         receiveShare(intent)
     }
 
     private fun receiveShare(intent: Intent) {
-        if (intent.action == Intent.ACTION_SEND) {
-            downloads.queue.share(intent.getCharSequenceExtra(Intent.EXTRA_TEXT))
-        }
+        if (intent.action != Intent.ACTION_SEND || intent.type != "text/plain") return
+        // Recents can relaunch the task with its original share intent.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        downloads.share(intent.getCharSequenceExtra(Intent.EXTRA_TEXT))
+        setIntent(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN))
     }
 }
 
@@ -54,9 +55,8 @@ private fun DownloadScreen(model: Downloads) {
     val q = model.queue
     val focus = LocalFocusManager.current
     val scroll = rememberLazyListState()
-    val newestShare = q.ready.firstOrNull()?.id
-    LaunchedEffect(newestShare) {
-        if (newestShare != null) {
+    LaunchedEffect(q.latestShareId) {
+        if (q.latestShareId != 0L) {
             focus.clearFocus()
             scroll.scrollToItem(0)
         }
@@ -69,19 +69,8 @@ private fun DownloadScreen(model: Downloads) {
     ) {
         item("title") {
             Text("Memetic", style = MaterialTheme.typography.headlineLarge)
-            Text("Only save public videos you have permission to download.",
+            Text("Sharing to Memetic starts a download. Only share public videos you have permission to save.",
                 style = MaterialTheme.typography.bodyMedium)
-        }
-        if (q.ready.isNotEmpty()) {
-            item("ready") { Heading("Ready · ${q.ready.size}") }
-            items(q.ready, key = { it.id }) { item ->
-                LinkCard(item, "Shared link") {
-                    TextButton(onClick = { q.dismiss(item) }) { Text("Dismiss") }
-                    Button(onClick = { model.confirm(item) }) {
-                        Text(if (q.active == null) "Save" else "Queue")
-                    }
-                }
-            }
         }
         item("entry") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

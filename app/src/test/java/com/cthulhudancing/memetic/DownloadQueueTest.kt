@@ -12,29 +12,45 @@ class DownloadQueueTest {
         q.submit()
     }
 
-    @Test fun sharesNeverOverwriteOneAnotherOrAPastedDraft() {
+    @Test fun sharesAreImmediatelyRunnableWithoutSubmittingAPastedDraft() {
         q.edit("draft")
-        q.share("first")
-        q.share(StringBuilder(" second "))
-        q.share(" ")
-        q.share(null)
-        assertEquals(listOf("second", "first"), q.ready.map { it.link })
+        val link = "https://x.com/example/status/123"
+        q.share(StringBuilder(" $link "))
+        val first = q.begin()!!
+        assertEquals(link, first.link)
+        assertEquals(first.id, q.latestShareId)
         assertEquals("draft", q.text)
-        assertNull(q.begin())
-        val item = q.ready.last()
-        q.confirm(item)
-        q.confirm(item)
-        assertEquals(item, q.begin())
         assertTrue(q.waiting.isEmpty())
-        q.dismiss(q.ready.single())
-        assertTrue(q.ready.isEmpty())
+        assertNull(q.begin())
     }
 
-    @Test fun onlyOneRunsInConfirmationOrderAndHistoryIsNewestFirst() {
+    @Test fun emptySharesAreIgnoredAndPastesStillNeedSubmit() {
+        q.edit("draft")
+        q.share(" ")
+        q.share(null)
+        assertEquals(0L, q.latestShareId)
+        assertNull(q.begin())
+        q.submit()
+        assertEquals("draft", q.begin()!!.link)
+    }
+
+    @Test fun consecutiveSharesWhileBusyAreQueuedExactlyOnce() {
+        q.share("first")
+        val first = q.begin()!!
+        q.share("second")
+        q.share("third")
+        assertNull(q.begin())
+        assertEquals(first, q.active)
+        assertEquals(listOf("second", "third"), q.waiting.map { it.link })
+        q.finish(first, Status.SAVED, "")
+        assertEquals("second", q.begin()!!.link)
+        assertEquals("third", q.waiting.single().link)
+    }
+
+    @Test fun onlyOneRunsInSubmissionOrderAndHistoryIsNewestFirst() {
         add("first")
         val first = q.begin()!!
         q.share("second")
-        q.confirm(q.ready.single())
         add("third")
         assertNull(q.begin())
         assertEquals(first, q.active)
@@ -55,14 +71,14 @@ class DownloadQueueTest {
         val first = q.begin()
         add("two")
         add("three")
-        q.share("four")
+        q.edit("four")
         q.cancelWaiting(q.waiting.first())
         assertEquals(Status.CANCELLED, q.history.single().status)
         q.clearHistory()
         assertTrue(q.history.isEmpty())
         assertEquals(first, q.active)
         assertEquals("three", q.waiting.single().link)
-        assertEquals("four", q.ready.single().link)
+        assertEquals("four", q.text)
     }
 
     @Test fun retryAppendsOnceAndRepeatedUrlsHaveIndependentIds() {

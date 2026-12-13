@@ -42,8 +42,8 @@ class Downloads(private val app: Application) : AndroidViewModel(app) {
         startNext()
     }
 
-    fun confirm(item: DownloadQueue.Item) {
-        queue.confirm(item)
+    fun share(value: CharSequence?) {
+        queue.share(value)
         startNext()
     }
 
