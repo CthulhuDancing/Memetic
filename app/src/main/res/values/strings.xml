@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">Memetic</string>
-    <string name="status">Launch test passed</string>
-    <string name="description">This build checks installation and startup on your phone. Instagram and X downloads are coming later.</string>
+    <string name="checking">Checking the video engine…</string>
+    <string name="passed">Engine test passed\nyt-dlp %1$s</string>
+    <string name="failed">Engine test failed (%1$s)</string>
+    <string name="description">This offline test starts yt-dlp and checks that it recognizes Instagram and X. It does not open posts or download videos.</string>
 </resources>
