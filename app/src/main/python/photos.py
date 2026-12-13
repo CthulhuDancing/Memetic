@@ -8,7 +8,9 @@ class InstagramPhotosIE(InstagramIE):
         info = super()._extract_product_media(product_media)
         is_photo = product_media.get('media_type') in (1, '1') or product_media.get('is_video') is False
         if is_photo and not info['formats']:
-            info['photos'] = info['thumbnails']
+            # yt-dlp reverses Instagram's preferred-first order for thumbnails.
+            # Restore it so photos without dimensions keep Instagram's preference.
+            info['photos'] = list(reversed(info['thumbnails']))
         return info
 
 

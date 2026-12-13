@@ -98,6 +98,16 @@ class EngineTest(unittest.TestCase):
                 self.assertEqual(engine.download(post_url, output, Flag(False), Flag(-1)), 'format')
             urlopen.assert_called_once_with(large)
 
+    def test_instagram_photos_without_dimensions_keep_platform_order(self):
+        base = 'https://scontent.cdninstagram.com/photo.jpg'
+        original = base + '?stp=dst-jpg_e35_tt6'
+        preview = base + '?stp=dst-jpg_e35_s150x150_tt6'
+        info = engine.InstagramPhotosIE()._extract_product_media({
+            'media_type': 1,
+            'image_versions2': {'candidates': [{'url': original}, {'url': preview}]},
+        })
+        self.assertEqual(engine.select_photo(info, 'Instagram'), original)
+
     def test_x_photo_through_graphql_extractor_and_explicit_index(self):
         first = 'https://pbs.twimg.com/media/first.jpg'
         second = 'https://pbs.twimg.com/media/second.png'
