@@ -33,29 +33,3 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 3
-
-  publish-engine-test:
-    needs: build
-    if: github.ref == 'refs/heads/codex/engine-check' && contains(github.event.head_commit.message, '[publish-engine]')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v5
-        with:
-          name: Memetic-debug
-      - name: Publish engine test
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          mv app-debug.apk Memetic-0.2.0-debug.apk
-          digest=$(sha256sum Memetic-0.2.0-debug.apk | cut -d' ' -f1)
-          gh release create v0.2.0-engine-test Memetic-0.2.0-debug.apk \
-            --target "$GITHUB_SHA" --prerelease --title "Memetic 0.2.0 · Offline engine test" \
-            --notes "Uninstall the earlier launch test first because the debug signing key changed. Install the APK under Assets on an ARM64 Android 10+ phone. Open Memetic and wait for **Engine test passed** and **yt-dlp 2026.12.12**. This build makes no network requests and does not download videos.
-
-          [Source and build instructions](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA) · [Licenses](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA/app/src/main/assets/licenses)
-
-          SHA-256 \`$digest\`"
