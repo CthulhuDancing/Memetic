@@ -40,14 +40,14 @@ class MainActivity : ComponentActivity() {
                 background = Color(0xFF10191D), primary = Color(0xFF72E6BD)
             )) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    DownloadScreen(downloads, ::playVideo)
+                    DownloadScreen(downloads, ::openMedia)
                 }
             }
         }
     }
 
-    private fun playVideo(videoUri: String) {
-        val uri = videoUri.toUri()
+    private fun openMedia(media: DownloadQueue.Media) {
+        val uri = media.uri.toUri()
         lifecycleScope.launch {
             val error = try {
                 val readable = withContext(Dispatchers.IO) {
@@ -55,16 +55,17 @@ class MainActivity : ComponentActivity() {
                 }
                 if (!readable) throw IOException()
                 startActivity(Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(uri, "video/mp4")
+                    setDataAndType(uri, media.mimeType)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 })
                 return@launch
             } catch (_: ActivityNotFoundException) {
-                "No video player found. Install an app that plays MP4 files."
+                if (media.isVideo) "No video player found. Install an app that plays MP4 files."
+                else "No image viewer found. Open the photo from Gallery."
             } catch (_: IOException) {
-                "Video unavailable. It may have been moved or deleted."
+                "File unavailable. It may have been moved or deleted."
             } catch (_: SecurityException) {
-                "Cannot access this video. Check Movies/Memetic in Gallery."
+                "Cannot open this file. Check Memetic in Gallery."
             }
             Toast.makeText(this@MainActivity, error, Toast.LENGTH_LONG).show()
         }
@@ -85,7 +86,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun DownloadScreen(model: Downloads, playVideo: (String) -> Unit) {
+private fun DownloadScreen(model: Downloads, openMedia: (DownloadQueue.Media) -> Unit) {
     val q = model.queue
     val focus = LocalFocusManager.current
     val scroll = rememberLazyListState()
@@ -103,7 +104,7 @@ private fun DownloadScreen(model: Downloads, playVideo: (String) -> Unit) {
     ) {
         item("title") {
             Text("Memetic", style = MaterialTheme.typography.headlineLarge)
-            Text("Sharing to Memetic starts a download. Only share public videos you have permission to save.",
+            Text("Share a public Instagram or X post you have permission to save.",
                 style = MaterialTheme.typography.bodyMedium)
         }
         item("entry") {
@@ -125,7 +126,7 @@ private fun DownloadScreen(model: Downloads, playVideo: (String) -> Unit) {
                 val n = model.percent
                 val label = when {
                     model.cancelling -> "Cancelling…"
-                    n == -1 -> "Finding video…"
+                    n == -1 -> "Finding media…"
                     n == -2 -> "Downloading…"
                     n == 100 -> "Saving to Gallery…"
                     else -> "Downloading · $n%"
@@ -148,7 +149,7 @@ private fun DownloadScreen(model: Downloads, playVideo: (String) -> Unit) {
                     TextButton(onClick = q::clearHistory) { Text("Clear") }
                 }
             }
-            Text("Closing this window clears the list. Saved videos stay in Gallery.",
+            Text("Closing this window clears the list. Saved photos and videos stay in Gallery.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         items(q.history, key = { it.item.id }) { result ->
@@ -157,13 +158,16 @@ private fun DownloadScreen(model: Downloads, playVideo: (String) -> Unit) {
                 DownloadQueue.Status.FAILED -> "Failed"
                 DownloadQueue.Status.CANCELLED -> "Cancelled"
             }
+            val media = result.media
+            val action = if (media?.isVideo == true) "Play" else "Open photo"
             LinkCard(
                 result.item, label, detail = result.detail,
                 failed = result.status == DownloadQueue.Status.FAILED,
-                onPlay = result.videoUri?.let { uri -> { playVideo(uri) } }
+                actionLabel = action,
+                onOpen = media?.let { { openMedia(it) } }
             ) {
-                if (result.videoUri != null) {
-                    Text("▶  Play", color = MaterialTheme.colorScheme.primary,
+                if (media != null) {
+                    Text(action, color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelLarge)
                 } else {
                     TextButton(onClick = { model.retry(result) }) { Text("Retry") }
@@ -187,13 +191,14 @@ private fun LinkCard(
     detail: String = "",
     progress: Int? = null,
     failed: Boolean = false,
-    onPlay: (() -> Unit)? = null,
+    actionLabel: String? = null,
+    onOpen: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit
 ) {
     val link = url.find(item.link)?.value?.substringBefore('?')?.substringBefore('#') ?: item.link
     Surface(shape = MaterialTheme.shapes.large, color = Color(0xFF1A282D)) {
-        val card = if (onPlay == null) Modifier else Modifier.clickable(
-            role = Role.Button, onClickLabel = "Play saved video", onClick = onPlay
+        val card = if (onOpen == null) Modifier else Modifier.clickable(
+            role = Role.Button, onClickLabel = actionLabel, onClick = onOpen
         )
         Column(card.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

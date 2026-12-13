@@ -1,5 +1,6 @@
 package com.cthulhudancing.memetic
 
+import com.cthulhudancing.memetic.DownloadQueue.Media
 import com.cthulhudancing.memetic.DownloadQueue.Status
 import org.junit.Assert.*
 import org.junit.Test
@@ -42,7 +43,7 @@ class DownloadQueueTest {
         assertNull(q.begin())
         assertEquals(first, q.active)
         assertEquals(listOf("second", "third"), q.waiting.map { it.link })
-        q.finish(first, Status.SAVED, "", "content://media/external/video/media/1")
+        q.finish(first, Status.SAVED, "", Media("content://media/external/video/media/1", "video/mp4"))
         assertEquals("second", q.begin()!!.link)
         assertEquals("third", q.waiting.single().link)
     }
@@ -60,7 +61,7 @@ class DownloadQueueTest {
         q.finish(second, Status.CANCELLED, "")
         val third = q.begin()!!
         assertEquals("third", third.link)
-        q.finish(third, Status.SAVED, "Movies/Memetic", "content://media/external/video/media/3")
+        q.finish(third, Status.SAVED, "Movies/Memetic", Media("content://media/external/video/media/3", "video/mp4"))
         assertEquals(listOf(third, second, first), q.history.map { it.item })
         assertEquals("timeout", q.history.last().detail)
         assertNull(q.begin())
@@ -101,32 +102,32 @@ class DownloadQueueTest {
         add("x".repeat(9000))
         val item = q.begin()!!
         assertEquals(8192, item.link.length)
-        q.finish(item, Status.SAVED, "", "content://media/external/video/media/1")
+        q.finish(item, Status.SAVED, "", Media("content://media/external/video/media/1", "video/mp4"))
         assertTrue(DownloadQueue().history.isEmpty())
     }
 
-    @Test fun repeatedDownloadsKeepTheirOwnLocalVideos() {
-        val firstUri = "content://media/external/video/media/27"
-        val nextUri = "content://media/external/video/media/38"
-        for (uri in listOf(firstUri, nextUri)) {
+    @Test fun repeatedDownloadsKeepTheirOwnLocalMedia() {
+        val first = Media("content://media/external/video/media/27", "video/mp4")
+        val next = Media("content://media/external/images/media/38", "image/jpeg")
+        for (media in listOf(first, next)) {
             add("https://x.com/example/status/123")
-            q.finish(q.begin()!!, Status.SAVED, "Movies/Memetic", uri)
+            q.finish(q.begin()!!, Status.SAVED, "", media)
         }
-        assertEquals(listOf(nextUri, firstUri), q.history.map { it.videoUri })
+        assertEquals(listOf(next, first), q.history.map { it.media })
         q.clearHistory()
         assertTrue(q.history.isEmpty())
     }
 
-    @Test fun onlySuccessfulLocalVideosCanBePlayed() {
+    @Test fun onlySuccessfulLocalMediaCanBeOpened() {
         add("https://x.com/example/status/123")
         val item = q.begin()!!
         assertThrows(IllegalArgumentException::class.java) {
-            q.finish(item, Status.SAVED, "", item.link)
+            q.finish(item, Status.SAVED, "", Media(item.link, "video/mp4"))
         }
         assertThrows(IllegalArgumentException::class.java) {
-            q.finish(item, Status.FAILED, "", "content://media/external/video/media/1")
+            q.finish(item, Status.FAILED, "", Media("content://media/external/video/media/1", "video/mp4"))
         }
         q.finish(item, Status.CANCELLED, "")
-        assertNull(q.history.single().videoUri)
+        assertNull(q.history.single().media)
     }
 }

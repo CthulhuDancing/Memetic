@@ -6,15 +6,22 @@ import androidx.compose.runtime.*
 class DownloadQueue {
     data class Item(val id: Long, val link: String)
     enum class Status { SAVED, FAILED, CANCELLED }
+    data class Media(val uri: String, val mimeType: String) {
+        init {
+            require(uri.startsWith("content://media/"))
+        }
+
+        val isVideo: Boolean get() = mimeType == "video/mp4"
+    }
+
     data class Result(
         val item: Item,
         val status: Status,
         val detail: String,
-        val videoUri: String? = null
+        val media: Media? = null
     ) {
         init {
-            require((status == Status.SAVED) == (videoUri != null))
-            require(videoUri == null || videoUri.startsWith("content://media/"))
+            require((status == Status.SAVED) == (media != null))
         }
     }
 
@@ -63,9 +70,9 @@ class DownloadQueue {
         return pending.removeAt(0).also { active = it }
     }
 
-    fun finish(item: Item, status: Status, detail: String, videoUri: String? = null) {
+    fun finish(item: Item, status: Status, detail: String, media: Media? = null) {
         check(active == item)
-        finished.add(0, Result(item, status, detail, videoUri))
+        finished.add(0, Result(item, status, detail, media))
         active = null
     }
 
