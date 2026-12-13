@@ -6,13 +6,23 @@ import androidx.compose.runtime.*
 class DownloadQueue {
     data class Item(val id: Long, val link: String)
     enum class Status { SAVED, FAILED, CANCELLED }
-    data class Result(val item: Item, val status: Status, val detail: String)
+    data class Result(
+        val item: Item,
+        val status: Status,
+        val detail: String,
+        val videoUri: String? = null
+    ) {
+        init {
+            require((status == Status.SAVED) == (videoUri != null))
+            require(videoUri == null || videoUri.startsWith("content://media/"))
+        }
+    }
 
     private var sequence = 0L
-    private val drafts = mutableStateListOf<Item>()
     private val pending = mutableStateListOf<Item>()
     private val finished = mutableStateListOf<Result>()
-    val ready: List<Item> get() = drafts
+    var latestShareId by mutableLongStateOf(0L)
+        private set
     val waiting: List<Item> get() = pending
     val history: List<Result> get() = finished
     var active by mutableStateOf<Item?>(null)
@@ -24,10 +34,13 @@ class DownloadQueue {
         text = value.take(8192)
     }
 
-    // A share from another app requires a tap before it can start network activity.
+    // Sharing submits directly without disturbing an unfinished paste.
     fun share(value: CharSequence?) {
         val link = value?.take(8192)?.toString()?.trim().orEmpty()
-        if (link.isNotEmpty()) drafts.add(0, Item(++sequence, link))
+        if (link.isEmpty()) return
+        val item = Item(++sequence, link)
+        pending.add(item)
+        latestShareId = item.id
     }
 
     fun submit() {
@@ -35,14 +48,6 @@ class DownloadQueue {
         if (link.isEmpty()) return
         pending.add(Item(++sequence, link))
         text = ""
-    }
-
-    fun confirm(item: Item) {
-        if (drafts.remove(item)) pending.add(item)
-    }
-
-    fun dismiss(item: Item) {
-        drafts.remove(item)
     }
 
     fun cancelWaiting(item: Item) {
@@ -58,10 +63,10 @@ class DownloadQueue {
         return pending.removeAt(0).also { active = it }
     }
 
-    fun finish(item: Item, status: Status, detail: String) {
+    fun finish(item: Item, status: Status, detail: String, videoUri: String? = null) {
         check(active == item)
+        finished.add(0, Result(item, status, detail, videoUri))
         active = null
-        finished.add(0, Result(item, status, detail))
     }
 
     fun clearHistory() = finished.clear()

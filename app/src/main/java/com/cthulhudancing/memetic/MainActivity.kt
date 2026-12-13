@@ -1,6 +1,16 @@
 package com.cthulhudancing.memetic
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import androidx.core.net.toUri
+import android.widget.Toast
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.lifecycle.lifecycleScope
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -30,33 +40,57 @@ class MainActivity : ComponentActivity() {
                 background = Color(0xFF10191D), primary = Color(0xFF72E6BD)
             )) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    DownloadScreen(downloads)
+                    DownloadScreen(downloads, ::playVideo)
                 }
             }
         }
     }
 
+    private fun playVideo(videoUri: String) {
+        val uri = videoUri.toUri()
+        lifecycleScope.launch {
+            val error = try {
+                val readable = withContext(Dispatchers.IO) {
+                    contentResolver.openFileDescriptor(uri, "r")?.use { true } == true
+                }
+                if (!readable) throw IOException()
+                startActivity(Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "video/mp4")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                })
+                return@launch
+            } catch (_: ActivityNotFoundException) {
+                "No video player found. Install an app that plays MP4 files."
+            } catch (_: IOException) {
+                "Video unavailable. It may have been moved or deleted."
+            } catch (_: SecurityException) {
+                "Cannot access this video. Check Movies/Memetic in Gallery."
+            }
+            Toast.makeText(this@MainActivity, error, Toast.LENGTH_LONG).show()
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
         receiveShare(intent)
     }
 
     private fun receiveShare(intent: Intent) {
-        if (intent.action == Intent.ACTION_SEND) {
-            downloads.queue.share(intent.getCharSequenceExtra(Intent.EXTRA_TEXT))
-        }
+        if (intent.action != Intent.ACTION_SEND || intent.type != "text/plain") return
+        // Recents can relaunch the task with its original share intent.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        downloads.share(intent.getCharSequenceExtra(Intent.EXTRA_TEXT))
+        setIntent(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN))
     }
 }
 
 @Composable
-private fun DownloadScreen(model: Downloads) {
+private fun DownloadScreen(model: Downloads, playVideo: (String) -> Unit) {
     val q = model.queue
     val focus = LocalFocusManager.current
     val scroll = rememberLazyListState()
-    val newestShare = q.ready.firstOrNull()?.id
-    LaunchedEffect(newestShare) {
-        if (newestShare != null) {
+    LaunchedEffect(q.latestShareId) {
+        if (q.latestShareId != 0L) {
             focus.clearFocus()
             scroll.scrollToItem(0)
         }
@@ -69,19 +103,8 @@ private fun DownloadScreen(model: Downloads) {
     ) {
         item("title") {
             Text("Memetic", style = MaterialTheme.typography.headlineLarge)
-            Text("Only save public videos you have permission to download.",
+            Text("Sharing to Memetic starts a download. Only share public videos you have permission to save.",
                 style = MaterialTheme.typography.bodyMedium)
-        }
-        if (q.ready.isNotEmpty()) {
-            item("ready") { Heading("Ready · ${q.ready.size}") }
-            items(q.ready, key = { it.id }) { item ->
-                LinkCard(item, "Shared link") {
-                    TextButton(onClick = { q.dismiss(item) }) { Text("Dismiss") }
-                    Button(onClick = { model.confirm(item) }) {
-                        Text(if (q.active == null) "Save" else "Queue")
-                    }
-                }
-            }
         }
         item("entry") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -134,8 +157,15 @@ private fun DownloadScreen(model: Downloads) {
                 DownloadQueue.Status.FAILED -> "Failed"
                 DownloadQueue.Status.CANCELLED -> "Cancelled"
             }
-            LinkCard(result.item, label, detail = result.detail, failed = result.status == DownloadQueue.Status.FAILED) {
-                if (result.status != DownloadQueue.Status.SAVED) {
+            LinkCard(
+                result.item, label, detail = result.detail,
+                failed = result.status == DownloadQueue.Status.FAILED,
+                onPlay = result.videoUri?.let { uri -> { playVideo(uri) } }
+            ) {
+                if (result.videoUri != null) {
+                    Text("▶  Play", color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelLarge)
+                } else {
                     TextButton(onClick = { model.retry(result) }) { Text("Retry") }
                 }
             }
@@ -157,11 +187,15 @@ private fun LinkCard(
     detail: String = "",
     progress: Int? = null,
     failed: Boolean = false,
+    onPlay: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit
 ) {
     val link = url.find(item.link)?.value?.substringBefore('?')?.substringBefore('#') ?: item.link
     Surface(shape = MaterialTheme.shapes.large, color = Color(0xFF1A282D)) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        val card = if (onPlay == null) Modifier else Modifier.clickable(
+            role = Role.Button, onClickLabel = "Play saved video", onClick = onPlay
+        )
+        Column(card.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(status, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
                     color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
