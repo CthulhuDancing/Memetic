@@ -28,8 +28,14 @@ class EngineTest(unittest.TestCase):
                          ("Twitter", "https://x.com/i/status/123/video/2"))
         self.assertEqual(engine.post("https://x.com/user/status/123/photo/2?s=20"),
                          ("Twitter", "https://x.com/i/status/123/photo/2"))
+        self.assertEqual(
+            engine.post("https://x.com/peteyburn/status/2131923531143274628/mediaViewer"
+                        "?currentTweet=2131923531143274628&currentTweetUser=peteyburn"),
+            ("Twitter", "https://x.com/i/status/2131923531143274628"),
+        )
         for url in ("file:///tmp/a", "https://x.com.bad.org/i/status/1",
-                    "https://x.com@bad.org/i/status/1", "https://instagram.com/user/"):
+                    "https://x.com@bad.org/i/status/1", "https://instagram.com/user/",
+                    "https://x.com/user/status/123/mediaViewer/other"):
             with self.assertRaises(ValueError):
                 engine.post(url)
 
@@ -51,7 +57,7 @@ class EngineTest(unittest.TestCase):
             output = Path(tmp) / "test.mp4"
             progress = Flag(-1)
             for url, domain in [("https://instagram.com/p/abc123/", "cdn.cdninstagram.com"),
-                                ("https://x.com/user/status/123", "video.twimg.com")]:
+                                ("https://x.com/user/status/123/mediaViewer?currentTweet=123", "video.twimg.com")]:
                 media = f"https://{domain}/video.mp4?token=123"
                 extract.return_value = {"formats": [{"url": media}]}
                 data = b"0000ftyp" + b"x" * 200000

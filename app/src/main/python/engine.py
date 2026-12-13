@@ -18,7 +18,9 @@ def post(text):
         if ig:
             kind = ig[1].lower().removesuffix('s')
             return 'Instagram', f'https://www.instagram.com/{kind}/{ig[2]}/'
-        x = re.fullmatch(r'https://(?:(?:www|mobile|m)\.)?(?:x|twitter)\.com/(?:\w+|i/web)/status(?:es)?/(\d+)(?:/(video|photo)/(\d+))?/?', path, re.I | re.ASCII)
+        x = re.fullmatch(
+            r'https://(?:(?:www|mobile|m)\.)?(?:x|twitter)\.com/(?:\w+|i/web)/status(?:es)?/'
+            r'(\d+)(?:/mediaViewer|/(video|photo)/(\d+))?/?', path, re.I | re.ASCII)
         if x:
             suffix = f'/{x[2].lower()}/{x[3]}' if x[2] else ''
             return 'Twitter', f'https://x.com/i/status/{x[1]}{suffix}'
@@ -29,6 +31,7 @@ def check_engine():
     for sample in ('https://www.instagram.com/reel/ABC123def45/',
                    'https://www.instagram.com/p/ABC123def45/',
                    'https://x.com/example/status/1234567890',
+                   'https://x.com/example/status/1234567890/mediaViewer?currentTweet=1234567890',
                    'https://x.com/example/status/1234567890/photo/1'):
         name, url = post(sample)
         if not EXTRACTORS[name].suitable(url):
