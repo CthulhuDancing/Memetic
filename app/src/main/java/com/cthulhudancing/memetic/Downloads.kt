@@ -2,8 +2,8 @@ package com.cthulhudancing.memetic
 
 import android.app.Application
 import android.content.ContentValues
+import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
-import android.net.Uri
 import android.provider.MediaStore
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
@@ -75,7 +75,7 @@ class Downloads(private val app: Application) : AndroidViewModel(app) {
                     poll.cancel()
                 }
                 when (result) {
-                    is Saved -> queue.finish(item, DownloadQueue.Status.SAVED, "Movies/Memetic", result.uri.toString())
+                    is Saved -> queue.finish(item, DownloadQueue.Status.SAVED, result.folder, result.media)
                     is Unfinished -> if (stop.get() || result.reason == "cancel") {
                         queue.finish(item, DownloadQueue.Status.CANCELLED, "")
                     } else {
@@ -90,26 +90,36 @@ class Downloads(private val app: Application) : AndroidViewModel(app) {
     private fun errorMessage(result: String): String =
         when {
             result == "invalid" -> "Paste an Instagram post or Reel, or an X post link starting with https://."
-            result == "format" -> "No direct MP4 found. Try another video post."
+            result == "format" -> "No supported photo or MP4 found in this post."
             result == "restricted" -> "Access was denied. Try a public post that opens without signing in."
             result == "limit" -> "The platform is limiting requests. Try again later."
             result == "timeout" -> "The request timed out. Check your connection and retry."
-            result == "incomplete" -> "The video arrived incomplete. Retry the download."
-            result == "transfer" -> "Found the video, but the transfer failed. Try saving again."
-            result == "lookup" -> "Could not read this post. Check your connection or try another public link."
+            result == "incomplete" -> "The download arrived incomplete. Try saving again."
+            result == "transfer" -> "Found the media, but the download failed. Try saving again."
+            result == "lookup" -> "Could not read this post. Try opening the link without signing in."
             result == "space" -> "Free up some phone storage and try again."
             result == "storage" -> "Could not save to Gallery. Check available storage."
-            result == "engine" -> "The video engine could not start. Reopen Memetic and try again."
-            else -> "Could not fetch the video. Check your connection or try another public link."
+            result == "engine" -> "The download engine could not start. Reopen Memetic and try again."
+            else -> "Could not download this post. Try another public link."
         }
 
     private sealed interface SaveResult
-    private class Saved(val uri: Uri) : SaveResult
+    private class Saved(val media: DownloadQueue.Media, val folder: String) : SaveResult
     private class Unfinished(val reason: String) : SaveResult
+
+    private enum class MediaKind(val mimeType: String, val extension: String) {
+        MP4("video/mp4", "mp4"),
+        JPEG("image/jpeg", "jpg"),
+        PNG("image/png", "png"),
+        WEBP("image/webp", "webp");
+
+        val isVideo: Boolean get() = this == MP4
+        val folder: String get() = if (isVideo) "Movies/Memetic" else "Pictures/Memetic"
+    }
 
     private fun save(input: String, progress: AtomicInteger): SaveResult {
         val file = try {
-            File.createTempFile("memetic-", ".mp4", app.cacheDir)
+            File.createTempFile("memetic-", ".tmp", app.cacheDir)
         } catch (_: Exception) {
             return Unfinished("storage")
         }
@@ -119,18 +129,15 @@ class Downloads(private val app: Application) : AndroidViewModel(app) {
             } catch (_: Exception) {
                 return Unfinished("engine")
             }
-            if (result != "ok" || stop.get()) return Unfinished(if (stop.get()) "cancel" else result)
-            progress.set(100)
-            val metadata = MediaMetadataRetriever()
-            try {
-                metadata.setDataSource(file.path)
-                if (metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != "yes") return Unfinished("format")
-            } catch (_: IllegalArgumentException) {
-                return Unfinished("format")
-            } finally {
-                metadata.release()
+            if (stop.get()) return Unfinished("cancel")
+            val kind = if (result == "ok") {
+                MediaKind.MP4
+            } else {
+                MediaKind.entries.firstOrNull { it.mimeType == result } ?: return Unfinished(result)
             }
-            return publish(file)
+            if (!isValid(file, kind)) return Unfinished("format")
+            progress.set(100)
+            return publish(file, kind)
         } catch (_: Exception) {
             return Unfinished("storage")
         } finally {
@@ -138,15 +145,38 @@ class Downloads(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun publish(file: File): SaveResult {
+    private fun isValid(file: File, kind: MediaKind): Boolean {
+        if (!kind.isVideo) {
+            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.path, options)
+            return options.outMimeType == kind.mimeType && options.outWidth > 0 && options.outHeight > 0
+        }
+        val metadata = MediaMetadataRetriever()
+        return try {
+            metadata.setDataSource(file.path)
+            metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) == "yes"
+        } catch (_: IllegalArgumentException) {
+            false
+        } finally {
+            metadata.release()
+        }
+    }
+
+    private fun publish(file: File, kind: MediaKind): SaveResult {
+        if (stop.get()) return Unfinished("cancel")
         val resolver = app.contentResolver
         val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, "Memetic-${System.currentTimeMillis()}.mp4")
-            put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "Movies/Memetic")
+            put(MediaStore.MediaColumns.DISPLAY_NAME, "Memetic-${System.currentTimeMillis()}.${kind.extension}")
+            put(MediaStore.MediaColumns.MIME_TYPE, kind.mimeType)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, kind.folder)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
-        val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return Unfinished("storage")
+        val collection = if (kind.isVideo) {
+            MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        } else {
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        }
+        val uri = resolver.insert(collection, values) ?: return Unfinished("storage")
         var saved = false
         try {
             checkNotNull(resolver.openOutputStream(uri)).use { dest ->
@@ -163,7 +193,7 @@ class Downloads(private val app: Application) : AndroidViewModel(app) {
             values.clear()
             values.put(MediaStore.MediaColumns.IS_PENDING, 0)
             saved = resolver.update(uri, values, null, null) == 1
-            return if (saved) Saved(uri) else Unfinished("storage")
+            return if (saved) Saved(DownloadQueue.Media(uri.toString(), kind.mimeType), kind.folder) else Unfinished("storage")
         } finally {
             if (!saved) resolver.delete(uri, null, null)
         }

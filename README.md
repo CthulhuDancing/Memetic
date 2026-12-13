@@ -17,6 +17,10 @@ This prerelease selects the first compatible direct MP4. It does not sign in or 
 
 [Signing and certificate verification](https://github.com/CthulhuDancing/Memetic/blob/v0.4.3/SIGNING.md)
 
+## Photo support in development
+
+The source now supports public Instagram and X photos through the same Share and paste flow. Photos save to **Pictures/Memetic** as JPEG, PNG or WebP, and tapping a saved photo in **History** opens your Android image viewer. Each download saves one file. A post with multiple attachments saves the first compatible MP4 when available, or the first supported photo. An X link ending in `/photo/2` can select a specific attachment.
+
 ## Project direction
 
 The current focus is keeping the share, download and playback flow reliable. The [exploratory roadmap](docs/ROADMAP.md) collects optional ideas with no release commitments. The [connected accounts research](docs/CONNECTED_ACCOUNTS.md) explains why a post you can watch in another app may be unavailable to Memetic.
