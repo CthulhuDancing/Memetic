@@ -6,7 +6,17 @@ import androidx.compose.runtime.*
 class DownloadQueue {
     data class Item(val id: Long, val link: String)
     enum class Status { SAVED, FAILED, CANCELLED }
-    data class Result(val item: Item, val status: Status, val detail: String)
+    data class Result(
+        val item: Item,
+        val status: Status,
+        val detail: String,
+        val videoUri: String? = null
+    ) {
+        init {
+            require((status == Status.SAVED) == (videoUri != null))
+            require(videoUri == null || videoUri.startsWith("content://media/"))
+        }
+    }
 
     private var sequence = 0L
     private val pending = mutableStateListOf<Item>()
@@ -53,10 +63,10 @@ class DownloadQueue {
         return pending.removeAt(0).also { active = it }
     }
 
-    fun finish(item: Item, status: Status, detail: String) {
+    fun finish(item: Item, status: Status, detail: String, videoUri: String? = null) {
         check(active == item)
+        finished.add(0, Result(item, status, detail, videoUri))
         active = null
-        finished.add(0, Result(item, status, detail))
     }
 
     fun clearHistory() = finished.clear()

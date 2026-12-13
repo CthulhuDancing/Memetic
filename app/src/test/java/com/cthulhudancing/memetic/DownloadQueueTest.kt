@@ -42,7 +42,7 @@ class DownloadQueueTest {
         assertNull(q.begin())
         assertEquals(first, q.active)
         assertEquals(listOf("second", "third"), q.waiting.map { it.link })
-        q.finish(first, Status.SAVED, "")
+        q.finish(first, Status.SAVED, "", "content://media/external/video/media/1")
         assertEquals("second", q.begin()!!.link)
         assertEquals("third", q.waiting.single().link)
     }
@@ -60,7 +60,7 @@ class DownloadQueueTest {
         q.finish(second, Status.CANCELLED, "")
         val third = q.begin()!!
         assertEquals("third", third.link)
-        q.finish(third, Status.SAVED, "Movies/Memetic")
+        q.finish(third, Status.SAVED, "Movies/Memetic", "content://media/external/video/media/3")
         assertEquals(listOf(third, second, first), q.history.map { it.item })
         assertEquals("timeout", q.history.last().detail)
         assertNull(q.begin())
@@ -101,7 +101,32 @@ class DownloadQueueTest {
         add("x".repeat(9000))
         val item = q.begin()!!
         assertEquals(8192, item.link.length)
-        q.finish(item, Status.SAVED, "")
+        q.finish(item, Status.SAVED, "", "content://media/external/video/media/1")
         assertTrue(DownloadQueue().history.isEmpty())
+    }
+
+    @Test fun repeatedDownloadsKeepTheirOwnLocalVideos() {
+        val firstUri = "content://media/external/video/media/27"
+        val nextUri = "content://media/external/video/media/38"
+        for (uri in listOf(firstUri, nextUri)) {
+            add("https://x.com/example/status/123")
+            q.finish(q.begin()!!, Status.SAVED, "Movies/Memetic", uri)
+        }
+        assertEquals(listOf(nextUri, firstUri), q.history.map { it.videoUri })
+        q.clearHistory()
+        assertTrue(q.history.isEmpty())
+    }
+
+    @Test fun onlySuccessfulLocalVideosCanBePlayed() {
+        add("https://x.com/example/status/123")
+        val item = q.begin()!!
+        assertThrows(IllegalArgumentException::class.java) {
+            q.finish(item, Status.SAVED, "", item.link)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            q.finish(item, Status.FAILED, "", "content://media/external/video/media/1")
+        }
+        q.finish(item, Status.CANCELLED, "")
+        assertNull(q.history.single().videoUri)
     }
 }

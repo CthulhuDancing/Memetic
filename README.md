@@ -2,20 +2,20 @@
 
 A native Android app for saving videos you have permission to download from public Instagram and X posts. All media processing will run on the phone.
 
-[**Download Memetic 0.4.2 · Signed APK**](https://github.com/CthulhuDancing/Memetic/releases/download/v0.4.2/Memetic-0.4.2.apk) · [Release page](https://github.com/CthulhuDancing/Memetic/releases/tag/v0.4.2)
+[**Download Memetic 0.4.3 · Signed APK**](https://github.com/CthulhuDancing/Memetic/releases/download/v0.4.3/Memetic-0.4.3.apk) · [Release page](https://github.com/CthulhuDancing/Memetic/releases/tag/v0.4.3)
 
-1. Install **Memetic-0.4.2.apk** from **Assets** on an ARM64 phone running Android 10 or newer. If you have 0.4.1 installed, choose **Update**. Only older debug builds (0.4.0 and earlier) require a one-time uninstall.
+1. Install **Memetic-0.4.3.apk** from **Assets** on an ARM64 phone running Android 10 or newer. If you have 0.4.1 or 0.4.2 installed, choose **Update**. Only older debug builds (0.4.0 and earlier) require a one-time uninstall.
 2. Choose **Share → Memetic** on an Instagram or X video you have permission to save. The download starts immediately. Additional shares join the queue in arrival order.
 3. For manual entry, paste the HTTPS link and tap **Save** or **Queue**. You can cancel a waiting or active download.
-4. Check **History** for saved, failed and cancelled items. **Retry** puts a failed or cancelled item at the end of the queue. **Clear** removes only finished entries.
+4. Tap a **Saved** card in **History** to play the local MP4 with your Android video player. Android may ask you to choose a player. **Retry** puts a failed or cancelled item at the end of the queue. **Clear** removes only finished entries.
 
 The list stays in memory while you switch apps or rotate the screen. Removing Memetic from Recents or losing the app process ends the session. Keep Memetic open until the queue finishes. Saved videos stay in **Movies/Memetic**.
 
 This prerelease selects the first compatible direct MP4. It does not sign in or merge separate audio and video streams. Processing stays on the phone. Saving contacts the platform and its media servers and temporarily uses space for a second copy. Cancellation may wait for a network request to finish.
 
-[Source and build instructions for 0.4.2](https://github.com/CthulhuDancing/Memetic/tree/v0.4.2)
+[Source and build instructions for 0.4.3](https://github.com/CthulhuDancing/Memetic/tree/v0.4.3)
 
-[Signing and certificate verification](https://github.com/CthulhuDancing/Memetic/blob/v0.4.2/SIGNING.md)
+[Signing and certificate verification](https://github.com/CthulhuDancing/Memetic/blob/v0.4.3/SIGNING.md)
 
 ## Build without GitHub Actions
 
@@ -36,7 +36,7 @@ The optional [Actions workflow](.github/workflows/build-android.yml) runs on pus
 - **0.2.0 passed.** The owner confirmed that yt-dlp 2026.12.12 started on Android and recognized both sample URLs offline. Live downloads remain untested.
 - **0.3.0 downloads passed.** The owner confirmed Instagram and X downloads by paste and Android sharing. Repeated shares opened new instances. A private video was inaccessible and one other failure could not be reproduced. Device cancellation remains unconfirmed.
 - **0.4.1 accepted.** The first signed queue build received positive device feedback. Shared links required an extra Save tap.
-- **0.4.2 pending.** Verify the in-place update, immediate downloads from Share, and no duplicate download when returning from Recents.
+- **0.4.2 and 0.4.3 pending.** Verify immediate downloads from Share, no duplicates when returning from Recents and local playback from saved cards.
 
 ## Engine and licensing
 

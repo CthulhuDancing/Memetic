@@ -3,6 +3,7 @@ package com.cthulhudancing.memetic
 import android.app.Application
 import android.content.ContentValues
 import android.media.MediaMetadataRetriever
+import android.net.Uri
 import android.provider.MediaStore
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
@@ -73,10 +74,13 @@ class Downloads(private val app: Application) : AndroidViewModel(app) {
                 } finally {
                     poll.cancel()
                 }
-                when {
-                    result == "ok" -> queue.finish(item, DownloadQueue.Status.SAVED, "Movies/Memetic")
-                    stop.get() || result == "cancel" -> queue.finish(item, DownloadQueue.Status.CANCELLED, "")
-                    else -> queue.finish(item, DownloadQueue.Status.FAILED, errorMessage(result))
+                when (result) {
+                    is Saved -> queue.finish(item, DownloadQueue.Status.SAVED, "Movies/Memetic", result.uri.toString())
+                    is Unfinished -> if (stop.get() || result.reason == "cancel") {
+                        queue.finish(item, DownloadQueue.Status.CANCELLED, "")
+                    } else {
+                        queue.finish(item, DownloadQueue.Status.FAILED, errorMessage(result.reason))
+                    }
                 }
                 item = queue.begin() ?: break
             }
@@ -99,38 +103,42 @@ class Downloads(private val app: Application) : AndroidViewModel(app) {
             else -> "Could not fetch the video. Check your connection or try another public link."
         }
 
-    private fun save(input: String, progress: AtomicInteger): String {
+    private sealed interface SaveResult
+    private class Saved(val uri: Uri) : SaveResult
+    private class Unfinished(val reason: String) : SaveResult
+
+    private fun save(input: String, progress: AtomicInteger): SaveResult {
         val file = try {
             File.createTempFile("memetic-", ".mp4", app.cacheDir)
         } catch (_: Exception) {
-            return "storage"
+            return Unfinished("storage")
         }
         try {
             val result = try {
                 engine(app).getModule("engine").callAttr("download", input, file.path, stop, progress).toString()
             } catch (_: Exception) {
-                return "engine"
+                return Unfinished("engine")
             }
-            if (result != "ok" || stop.get()) return if (stop.get()) "cancel" else result
+            if (result != "ok" || stop.get()) return Unfinished(if (stop.get()) "cancel" else result)
             progress.set(100)
             val metadata = MediaMetadataRetriever()
             try {
                 metadata.setDataSource(file.path)
-                if (metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != "yes") return "format"
+                if (metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != "yes") return Unfinished("format")
             } catch (_: IllegalArgumentException) {
-                return "format"
+                return Unfinished("format")
             } finally {
                 metadata.release()
             }
             return publish(file)
         } catch (_: Exception) {
-            return "storage"
+            return Unfinished("storage")
         } finally {
             file.delete()
         }
     }
 
-    private fun publish(file: File): String {
+    private fun publish(file: File): SaveResult {
         val resolver = app.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, "Memetic-${System.currentTimeMillis()}.mp4")
@@ -138,7 +146,7 @@ class Downloads(private val app: Application) : AndroidViewModel(app) {
             put(MediaStore.MediaColumns.RELATIVE_PATH, "Movies/Memetic")
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
-        val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return "storage"
+        val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return Unfinished("storage")
         var saved = false
         try {
             checkNotNull(resolver.openOutputStream(uri)).use { dest ->
@@ -151,11 +159,11 @@ class Downloads(private val app: Application) : AndroidViewModel(app) {
                     }
                 }
             }
-            if (stop.get()) return "cancel"
+            if (stop.get()) return Unfinished("cancel")
             values.clear()
             values.put(MediaStore.MediaColumns.IS_PENDING, 0)
             saved = resolver.update(uri, values, null, null) == 1
-            return if (saved) "ok" else "storage"
+            return if (saved) Saved(uri) else Unfinished("storage")
         } finally {
             if (!saved) resolver.delete(uri, null, null)
         }
