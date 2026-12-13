@@ -4,6 +4,14 @@
 
 These ideas are optional. There is no priority order, delivery schedule or commitment to implement them. Each can be evaluated independently.
 
+## Automated checks for Instagram and X changes
+
+Keep representative full share URLs in the [offline regression suite](../tests/test_engine.py), including variants reported by users. Assert the expected X post ID or Instagram shortcode and use recorded or synthetic metadata to reproduce extraction bugs reliably.
+
+Prototype a manual live check with one known public photo and video per platform that we have permission to download. Use stable post IDs or shortcodes to check extraction independently of URL formatting, and include representative share URLs to exercise redirects and normalization. Run the same download engine as Memetic and verify the returned media type and usable image dimensions where applicable.
+
+If the manual checks prove reliable, run them on a low-frequency schedule outside the build and release gates. Pick a runner with access to the platforms and their media hosts, decide who maintains the test posts and receives alerts, and distinguish suspected breakage from deleted posts, rate limits, or runner network failures.
+
 ## YouTube as a source
 
 Could the same share action work for an authorized YouTube video or Short? Check platform rules and test with creator-owned material. Compare a direct MP4 with a video whose best quality requires merging separate audio and video streams. Measure the effect on APK size, battery use and storage before considering a media processing dependency.
