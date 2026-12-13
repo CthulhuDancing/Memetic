@@ -2,11 +2,13 @@
 
 A native Android app for saving videos you have permission to download from public Instagram and X posts. All media processing will run on the phone.
 
-**Launch test** · This first build only displays a startup screen. It has no downloader, share target or network access.
+[**Download Memetic 0.1.0 for Android (.apk)**](https://github.com/CthulhuDancing/Memetic/releases/download/v0.1.0-launch-test/Memetic-0.1.0-debug.apk) · [Release page](https://github.com/CthulhuDancing/Memetic/releases/tag/v0.1.0-launch-test)
 
-## Test on a phone
+This debug build tests installation and startup on Android 10 or newer. Video downloads are not available yet.
 
-Install the debug APK and open Memetic. Look for **Launch test passed**. If installation fails, report the Android message. Different cloud machines may use different debug certificates, so Android may reject an in-place update. A stable private signing key is required before release.
+If the GitHub app doesn't start the download, open the release page and tap **Memetic-0.1.0-debug.apk** under **Assets**. Open the file from Downloads, install it and launch Memetic. Look for **Launch test passed**.
+
+Different cloud machines may use different debug certificates, so Android may reject an in-place update. A stable private signing key is required before release.
 
 ## Build without GitHub Actions
 
