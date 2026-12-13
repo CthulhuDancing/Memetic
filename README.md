@@ -2,13 +2,13 @@
 
 A native Android app for saving videos you have permission to download from public Instagram and X posts. All media processing will run on the phone.
 
-[**Download Memetic 0.1.0 for Android (.apk)**](https://github.com/CthulhuDancing/Memetic/releases/download/v0.1.0-launch-test/Memetic-0.1.0-debug.apk) · [Release page](https://github.com/CthulhuDancing/Memetic/releases/tag/v0.1.0-launch-test)
+[**Download Memetic 0.2.0 · Engine test APK**](https://github.com/CthulhuDancing/Memetic/releases/download/v0.2.0-engine-test/Memetic-0.2.0-debug.apk) · [Release page](https://github.com/CthulhuDancing/Memetic/releases/tag/v0.2.0-engine-test)
 
-This debug build tests installation and startup on Android 10 or newer. Video downloads are not available yet.
+1. Uninstall the 0.1.0 launch test first. The new debug build uses a different signing key.
+2. Install **Memetic-0.2.0-debug.apk** from **Assets** on the release page if the direct link does not work. Requires ARM64 and Android 10 or newer.
+3. Open Memetic and wait for **Engine test passed** and **yt-dlp 2026.12.12**.
 
-If the GitHub app doesn't start the download, open the release page and tap **Memetic-0.1.0-debug.apk** under **Assets**. Open the file from Downloads, install it and launch Memetic. Look for **Launch test passed**.
-
-Different cloud machines may use different debug certificates, so Android may reject an in-place update. A stable private signing key is required before release.
+This prerelease checks sample Instagram and X URLs offline. It cannot download videos yet. [Source and build instructions for 0.2.0](https://github.com/CthulhuDancing/Memetic/tree/v0.2.0-engine-test).
 
 ## Build without GitHub Actions
 
