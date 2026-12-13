@@ -2,9 +2,9 @@
 
 Memetic saves public Instagram and X photos and videos directly to your Android phone. It’s designed for people comfortable installing a signed APK from GitHub who want a simple way to save media they have permission to download. It runs on the device without a Memetic server, account, ads or analytics.
 
-[**Download Memetic 0.4.4 · Signed APK**](https://github.com/CthulhuDancing/Memetic/releases/download/v0.4.4/Memetic-0.4.4.apk) · [Release page](https://github.com/CthulhuDancing/Memetic/releases/tag/v0.4.4)
+[**Download Memetic 0.4.5 · Signed APK**](https://github.com/CthulhuDancing/Memetic/releases/download/v0.4.5/Memetic-0.4.5.apk) · [Release page](https://github.com/CthulhuDancing/Memetic/releases/tag/v0.4.5)
 
-1. Install **Memetic-0.4.4.apk** from **Assets** on an ARM64 phone running Android 10 or newer. If you have a signed release from 0.4.1 onward installed, choose **Update**. Older debug builds (0.4.0 and earlier) require a one-time uninstall.
+1. Install **Memetic-0.4.5.apk** from **Assets** on an ARM64 phone running Android 10 or newer. If you have a signed release from 0.4.1 onward installed, choose **Update**. Older debug builds (0.4.0 and earlier) require a one-time uninstall.
 2. Choose **Share → Memetic** on an Instagram or X post you have permission to save. The download starts immediately. Additional shares join the queue in arrival order.
 3. For manual entry, paste the HTTPS link and tap **Save** or **Queue**. You can cancel a waiting or active download.
 4. Tap a **Saved** card in **History** to open the file with an Android image viewer or video player. **Retry** puts a failed or cancelled item at the end of the queue. **Clear** removes only finished entries.
@@ -13,9 +13,9 @@ The list stays in memory while you switch apps or rotate the screen. Removing Me
 
 Each download saves one file. For posts with multiple attachments, Memetic selects the first compatible direct MP4 when available, or the first supported photo. An X link ending in `/photo/2` can select a specific attachment. Processing stays on the phone without signing in or merging separate audio and video streams. Saving contacts the platform and its media servers and temporarily uses space for a second copy. Cancellation may wait for a network request to finish.
 
-[Source and build instructions for 0.4.4](https://github.com/CthulhuDancing/Memetic/tree/v0.4.4)
+[Source and build instructions for 0.4.5](https://github.com/CthulhuDancing/Memetic/tree/v0.4.5)
 
-[Signing and certificate verification](https://github.com/CthulhuDancing/Memetic/blob/v0.4.4/SIGNING.md)
+[Signing and certificate verification](https://github.com/CthulhuDancing/Memetic/blob/v0.4.5/SIGNING.md)
 
 ## Project direction
 
@@ -41,7 +41,8 @@ The optional [Actions workflow](.github/workflows/build-android.yml) runs on pus
 - **0.3.0 downloads passed.** The owner confirmed Instagram and X downloads by paste and Android sharing. Repeated shares opened new instances. A private video was inaccessible and one other failure could not be reproduced. Device cancellation remains unconfirmed.
 - **0.4.1 accepted.** The first signed queue build received positive device feedback. Shared links required an extra Save tap.
 - **0.4.2 and 0.4.3 pending.** Verify immediate downloads from Share, no duplicates when returning from Recents and local playback from saved cards.
-- **0.4.4 pending.** Verify an in-place update, then share a public photo from Instagram and another from X. Confirm both appear in Gallery and open from History. Save and play a video to check the existing download path.
+- **0.4.4 partially tested.** An Instagram photo saved as a 150 × 150 preview.
+- **0.4.5 pending.** Verify an in-place update and download the same Instagram photo again. Check that the new copy is 1328 pixels wide in Gallery. Check that a public X photo and a video still save and open from History.
 
 ## Engine and licensing
 
