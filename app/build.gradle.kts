@@ -14,8 +14,8 @@ android {
         applicationId = "com.cthulhudancing.memetic"
         minSdk = 29
         targetSdk = 36
-        versionCode = 10
-        versionName = "0.4.5"
+        versionCode = 12
+        versionName = "0.4.7"
         ndk { abiFilters += "arm64-v8a" }
     }
     compileOptions {
