@@ -1,2 +1,33 @@
 # Memetic
-download memes from popular social media platforms without needing to visit ad bloated websites
+
+A native Android app for saving videos you have permission to download from public Instagram and X posts. All media processing will run on the phone.
+
+**Launch test** · This first build only displays a startup screen. It has no downloader, share target or network access.
+
+## Test on a phone
+
+Install the debug APK and open Memetic. Look for **Launch test passed**. If installation fails, report the Android message. Different cloud machines may use different debug certificates, so Android may reject an in-place update. A stable private signing key is required before release.
+
+## Build without GitHub Actions
+
+Use JDK 17, Android SDK 36, Build Tools 36.0.0 and the Gradle 8.14.3 wrapper. The minimum device version is Android 10 (API 29).
+
+```sh
+./gradlew :app:assembleDebug :app:lintDebug
+"$ANDROID_HOME/build-tools/36.0.0/apksigner" verify app/build/outputs/apk/debug/app-debug.apk
+```
+
+In the dedicated Cloud workspace, run `source /workspace/.memetic-tools/activate.sh` and use the preinstalled `gradle` in place of `./gradlew`. The APK path is the same. Keep debug keys and binaries outside version control.
+
+The optional [Actions workflow](.github/workflows/build-android.yml) builds on creation of the scaffold branch. Manual dispatch becomes available once the workflow is on the default branch. The zipped APK artifact expires after three days.
+
+## Next milestones
+
+1. Confirm launch on a Samsung Galaxy S25 Edge.
+2. Test a pinned [youtubedl-android](https://github.com/yausername/youtubedl-android) runtime on arm64. Verify 16 KB page compatibility, package size and anonymous extraction on permitted samples from each service. [Instagram](https://github.com/yt-dlp/yt-dlp/blob/master/yt_dlp/extractor/instagram.py) rate limits and [X](https://github.com/yt-dlp/yt-dlp/blob/master/yt_dlp/extractor/twitter.py) login requirements can prevent access even for public links. Explain failures without requesting credentials.
+3. Route shared text and manual input through one URL validator. Pass supported links to a cancellable download job, report progress to Compose and publish completed MP4 files via MediaStore. Clean up partial files on cancellation or failure.
+4. Prefer compatible MP4 streams with audio. Evaluate FFmpeg only if merging is necessary. Start with engine updates bundled in signed APKs.
+
+## Licensing
+
+Memetic uses [AGPLv3](LICENSE). The [0.18.1 wrapper metadata](https://repo.maven.apache.org/maven2/io/github/junkfood02/youtubedl-android/library/0.18.1/library-0.18.1.pom) declares GPLv3. Before distribution, verify the exact bundled Python, yt-dlp and native binaries, their licenses, notices and corresponding source obligations. No extraction runtime is included yet.
