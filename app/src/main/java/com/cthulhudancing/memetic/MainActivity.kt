@@ -7,8 +7,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.*
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,9 +24,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null && intent.action == Intent.ACTION_SEND) {
-            downloads.link = intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty().take(8192)
-        }
+        if (savedInstanceState == null) receiveShare(intent)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(
                 background = Color(0xFF10191D), primary = Color(0xFF72E6BD)
@@ -35,50 +35,148 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        receiveShare(intent)
+    }
+
+    private fun receiveShare(intent: Intent) {
+        if (intent.action == Intent.ACTION_SEND) {
+            downloads.queue.share(intent.getCharSequenceExtra(Intent.EXTRA_TEXT))
+        }
+    }
 }
 
 @Composable
 private fun DownloadScreen(model: Downloads) {
+    val q = model.queue
     val focus = LocalFocusManager.current
-    Column(
-        Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
-        Spacer(Modifier.height(16.dp))
-        Text("Memetic", style = MaterialTheme.typography.displayMedium)
-        Text("Save a public Instagram or X video you have permission to download.")
-        OutlinedTextField(
-            value = model.link,
-            onValueChange = { model.link = it.take(8192) },
-            label = { Text("Post or Reel link") },
-            modifier = Modifier.fillMaxWidth(),
-            maxLines = 4,
-            enabled = !model.busy
-        )
-        if (model.busy) {
-            val n = model.percent
-            Text(when {
-                model.cancelling -> "Cancelling…"
-                n == -1 -> "Finding the video…"
-                n == -2 -> "Downloading…"
-                n == 100 -> "Saving to Gallery…"
-                else -> "Downloading · $n%"
-            })
-            if (n in 0..99) {
-                LinearProgressIndicator(progress = { n / 100f }, modifier = Modifier.fillMaxWidth())
-            } else {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-            }
-            OutlinedButton(onClick = model::cancel, enabled = !model.cancelling) { Text("Cancel") }
-        } else {
-            Button(
-                onClick = { focus.clearFocus(); model.start() },
-                enabled = model.link.isNotBlank(),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)
-            ) { Text("Save video") }
-            if (model.message.isNotBlank()) Text(model.message, color = MaterialTheme.colorScheme.primary)
+    val scroll = rememberLazyListState()
+    val newestShare = q.ready.firstOrNull()?.id
+    LaunchedEffect(newestShare) {
+        if (newestShare != null) {
+            focus.clearFocus()
+            scroll.scrollToItem(0)
         }
-        Text("Keep Memetic open until saving finishes. For posts with several videos, only the first compatible MP4 is saved.",
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    LazyColumn(
+        modifier = Modifier.safeDrawingPadding().imePadding(),
+        state = scroll,
+        contentPadding = PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item("title") {
+            Text("Memetic", style = MaterialTheme.typography.headlineLarge)
+            Text("Only save public videos you have permission to download.",
+                style = MaterialTheme.typography.bodyMedium)
+        }
+        if (q.ready.isNotEmpty()) {
+            item("ready") { Heading("Ready · ${q.ready.size}") }
+            items(q.ready, key = { it.id }) { item ->
+                LinkCard(item, "Shared link") {
+                    TextButton(onClick = { q.dismiss(item) }) { Text("Dismiss") }
+                    Button(onClick = { model.confirm(item) }) {
+                        Text(if (q.active == null) "Save" else "Queue")
+                    }
+                }
+            }
+        }
+        item("entry") {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = q.text, onValueChange = q::edit, label = { Text("Paste a link") },
+                    modifier = Modifier.weight(1f), maxLines = 2
+                )
+                Button(
+                    onClick = { focus.clearFocus(); model.submit() },
+                    enabled = q.text.isNotBlank()
+                ) { Text(if (q.active == null) "Save" else "Queue") }
+            }
+        }
+        val current = q.active
+        if (current != null) {
+            item("queue") { Heading("Queue · ${1 + q.waiting.size}") }
+            item(current.id) {
+                val n = model.percent
+                val label = when {
+                    model.cancelling -> "Cancelling…"
+                    n == -1 -> "Finding video…"
+                    n == -2 -> "Downloading…"
+                    n == 100 -> "Saving to Gallery…"
+                    else -> "Downloading · $n%"
+                }
+                LinkCard(current, label, progress = n) {
+                    TextButton(onClick = model::cancel, enabled = !model.cancelling) { Text("Cancel") }
+                }
+            }
+            itemsIndexed(q.waiting, key = { _, item -> item.id }) { index, item ->
+                LinkCard(item, "Waiting · ${index + 1}") {
+                    TextButton(onClick = { q.cancelWaiting(item) }) { Text("Cancel") }
+                }
+            }
+        }
+        item("history") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Heading("History · ${q.history.size}")
+                Spacer(Modifier.weight(1f))
+                if (q.history.isNotEmpty()) {
+                    TextButton(onClick = q::clearHistory) { Text("Clear") }
+                }
+            }
+            Text("Closing this window clears the list. Saved videos stay in Gallery.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        items(q.history, key = { it.item.id }) { result ->
+            val label = when (result.status) {
+                DownloadQueue.Status.SAVED -> "Saved"
+                DownloadQueue.Status.FAILED -> "Failed"
+                DownloadQueue.Status.CANCELLED -> "Cancelled"
+            }
+            LinkCard(result.item, label, detail = result.detail, failed = result.status == DownloadQueue.Status.FAILED) {
+                if (result.status != DownloadQueue.Status.SAVED) {
+                    TextButton(onClick = { model.retry(result) }) { Text("Retry") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Heading(title: String) {
+    Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 8.dp))
+}
+
+private val url = Regex("""https://[^\s<>"]+""", RegexOption.IGNORE_CASE)
+
+@Composable
+private fun LinkCard(
+    item: DownloadQueue.Item,
+    status: String,
+    detail: String = "",
+    progress: Int? = null,
+    failed: Boolean = false,
+    actions: @Composable RowScope.() -> Unit
+) {
+    val link = url.find(item.link)?.value?.substringBefore('?')?.substringBefore('#') ?: item.link
+    Surface(shape = MaterialTheme.shapes.large, color = Color(0xFF1A282D)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(status, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
+                    color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                actions()
+            }
+            Text(link, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+            if (detail.isNotEmpty()) {
+                Text(detail, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (progress != null) {
+                val bar = Modifier.padding(top = 12.dp).fillMaxWidth()
+                if (progress in 0..99) LinearProgressIndicator(progress = { progress / 100f }, modifier = bar)
+                else LinearProgressIndicator(modifier = bar)
+            }
+        }
     }
 }

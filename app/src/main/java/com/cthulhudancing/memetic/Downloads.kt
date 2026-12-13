@@ -21,11 +21,7 @@ private fun engine(app: Application): Python {
 }
 
 class Downloads(private val app: Application) : AndroidViewModel(app) {
-    var link by mutableStateOf("")
-    var message by mutableStateOf("")
-        private set
-    var busy by mutableStateOf(false)
-        private set
+    val queue = DownloadQueue()
     var cancelling by mutableStateOf(false)
         private set
     var percent by mutableIntStateOf(-1)
@@ -41,42 +37,67 @@ class Downloads(private val app: Application) : AndroidViewModel(app) {
         stop.set(true)
     }
 
-    fun start() {
-        if (busy || link.isBlank()) return
-        val input = link
-        busy = true
-        message = ""
-        cancelling = false
-        percent = -1
-        stop.set(false)
-        val progress = AtomicInteger(-1)
+    fun submit() {
+        queue.submit()
+        startNext()
+    }
+
+    fun confirm(item: DownloadQueue.Item) {
+        queue.confirm(item)
+        startNext()
+    }
+
+    fun retry(result: DownloadQueue.Result) {
+        queue.retry(result)
+        startNext()
+    }
+
+    private fun startNext() {
+        val first = queue.begin() ?: return
         viewModelScope.launch {
-            val poll = launch {
-                while (isActive) {
-                    percent = progress.get()
-                    delay(200)
+            var item = first
+            while (isActive) {
+                cancelling = false
+                percent = -1
+                stop.set(false)
+                val progress = AtomicInteger(-1)
+                val poll = launch {
+                    while (isActive) {
+                        percent = progress.get()
+                        delay(200)
+                    }
                 }
-            }
-            try {
-                val result = withContext(Dispatchers.IO) { save(input, progress) }
-                message = when {
-                    result == "ok" -> "Saved to Movies/Memetic"
-                    stop.get() -> "Download cancelled"
-                    result == "invalid" -> "Paste an Instagram post or Reel, or an X post link starting with https://."
-                    result == "format" -> "No direct MP4 found. Try another video post."
-                    result == "restricted" -> "Access was denied. Try a public post that opens without signing in."
-                    result == "limit" -> "The platform is limiting requests. Try again later."
-                    result == "space" -> "Free up some phone storage and try again."
-                    result == "storage" -> "Could not save to Gallery. Check available storage."
-                    result == "engine" -> "The video engine could not start. Reopen Memetic and try again."
-                    else -> "Could not fetch the video. Check your connection or try another public link."
+                val result = try {
+                    val link = item.link
+                    withContext(Dispatchers.IO) { save(link, progress) }
+                } finally {
+                    poll.cancel()
                 }
-            } finally {
-                poll.cancel()
-                busy = false
+                when {
+                    result == "ok" -> queue.finish(item, DownloadQueue.Status.SAVED, "Movies/Memetic")
+                    stop.get() || result == "cancel" -> queue.finish(item, DownloadQueue.Status.CANCELLED, "")
+                    else -> queue.finish(item, DownloadQueue.Status.FAILED, errorMessage(result))
+                }
+                item = queue.begin() ?: break
             }
         }
     }
+
+    private fun errorMessage(result: String): String =
+        when {
+            result == "invalid" -> "Paste an Instagram post or Reel, or an X post link starting with https://."
+            result == "format" -> "No direct MP4 found. Try another video post."
+            result == "restricted" -> "Access was denied. Try a public post that opens without signing in."
+            result == "limit" -> "The platform is limiting requests. Try again later."
+            result == "timeout" -> "The request timed out. Check your connection and retry."
+            result == "incomplete" -> "The video arrived incomplete. Retry the download."
+            result == "transfer" -> "Found the video, but the transfer failed. Try saving again."
+            result == "lookup" -> "Could not read this post. Check your connection or try another public link."
+            result == "space" -> "Free up some phone storage and try again."
+            result == "storage" -> "Could not save to Gallery. Check available storage."
+            result == "engine" -> "The video engine could not start. Reopen Memetic and try again."
+            else -> "Could not fetch the video. Check your connection or try another public link."
+        }
 
     private fun save(input: String, progress: AtomicInteger): String {
         val file = try {

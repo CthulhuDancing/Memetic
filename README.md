@@ -22,7 +22,7 @@ This prerelease selects the first compatible direct MP4. It does not sign in or 
 Use Python 3.12, JDK 17, Android SDK 36, Build Tools 36.0.0 and the Gradle 8.14.3 wrapper. The minimum device version is Android 10 (API 29).
 
 ```sh
-./gradlew :app:assembleDebug :app:lintDebug
+./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
 ./scripts/verify-apk.sh
 ```
 
@@ -35,7 +35,7 @@ The optional [Actions workflow](.github/workflows/build-android.yml) runs on pus
 - **0.1.0 passed.** The owner installed the GitHub prerelease and confirmed the launch screen on December 12, 2026.
 - **0.2.0 passed.** The owner confirmed that yt-dlp 2026.12.12 started on Android and recognized both sample URLs offline. Live downloads remain untested.
 - **0.3.0 downloads passed.** The owner confirmed Instagram and X downloads by paste and Android sharing. Repeated shares opened new instances. A private video was inaccessible and one other failure could not be reproduced. Device cancellation remains unconfirmed.
-- **0.3.1 and 0.4.0 pending.** Confirm repeated shares reuse one window, multiple downloads advance in order and closing the window clears history.
+- **0.4.1 accepted.** The first signed queue build received positive device feedback. Shared links required an extra Save tap.
 
 ## Engine and licensing
 

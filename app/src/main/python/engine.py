@@ -74,6 +74,7 @@ def download(text, output, stop, progress):
         platform, url = post(text)
     except ValueError:
         return 'invalid'
+    stage = 'lookup'
     try:
         with YoutubeDL({'quiet': True, 'no_warnings': True, 'cachedir': False,
                         'socket_timeout': 15, 'extractor_retries': 1, 'proxy': ''}) as ydl:
@@ -83,6 +84,7 @@ def download(text, output, stop, progress):
             video = select_video(info, platform)
             if not video:
                 return 'format'
+            stage = 'transfer'
             with ydl.urlopen(video['url']) as response:
                 return transfer(response, output, stop, progress)
     except Exception as exc:
@@ -95,4 +97,6 @@ def download(text, output, stop, progress):
             return 'format'
         if 'no space' in message:
             return 'space'
-        return 'network'
+        if 'timed out' in message or 'timeout' in message:
+            return 'timeout'
+        return stage

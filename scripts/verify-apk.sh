@@ -14,6 +14,10 @@ for expected in "package: name='com.cthulhudancing.memetic'" \
         exit 1
     fi
 done
+# Android encodes singleTask as 2 in the compiled manifest.
+manifest=$("$tools/aapt" dump xmltree "$apk" AndroidManifest.xml)
+grep -Eq 'android:launchMode.*0x2$' <<<"$manifest"
+grep -Fq 'android.intent.action.SEND' <<<"$manifest"
 sha256sum "$apk"
 
 grep -Fq "android.permission.INTERNET" <<<"$badging"
