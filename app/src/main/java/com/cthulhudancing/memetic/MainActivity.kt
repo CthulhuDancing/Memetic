@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -26,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.dp
 
 class MainActivity : ComponentActivity() {
@@ -33,11 +35,30 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        val systemBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = systemBarStyle, navigationBarStyle = systemBarStyle)
         if (savedInstanceState == null) receiveShare(intent)
         setContent {
+            val skyBlue = colorResource(R.color.memetic_sky_blue)
+            val navy = colorResource(R.color.memetic_navy)
+            val text = Color(0xFFE6EFF7)
             MaterialTheme(colorScheme = darkColorScheme(
-                background = Color(0xFF10191D), primary = Color(0xFF72E6BD)
+                primary = skyBlue,
+                onPrimary = navy,
+                primaryContainer = navy,
+                onPrimaryContainer = text,
+                secondary = Color(0xFFABC5DA),
+                onSecondary = navy,
+                secondaryContainer = Color(0xFF324A60),
+                onSecondaryContainer = text,
+                background = Color(0xFF101A26),
+                onBackground = text,
+                surface = Color(0xFF1A2B3C),
+                onSurface = text,
+                surfaceVariant = Color(0xFF344A5E),
+                onSurfaceVariant = Color(0xFFC1D2E2),
+                outline = Color(0xFF849BB0),
+                outlineVariant = Color(0xFF344A5E)
             )) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     DownloadScreen(downloads, ::openMedia)
@@ -196,7 +217,7 @@ private fun LinkCard(
     actions: @Composable RowScope.() -> Unit
 ) {
     val link = url.find(item.link)?.value?.substringBefore('?')?.substringBefore('#') ?: item.link
-    Surface(shape = MaterialTheme.shapes.large, color = Color(0xFF1A282D)) {
+    Surface(shape = MaterialTheme.shapes.large) {
         val card = if (onOpen == null) Modifier else Modifier.clickable(
             role = Role.Button, onClickLabel = actionLabel, onClick = onOpen
         )
