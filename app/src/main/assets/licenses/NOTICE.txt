@@ -1,5 +1,5 @@
-Memetic 0.2.0 offline engine test
-Source and build instructions: https://github.com/CthulhuDancing/Memetic/tree/v0.2.0-engine-test
+Memetic 0.3.0 video download test
+Source and build instructions: https://github.com/CthulhuDancing/Memetic/tree/v0.3.0-download-test
 
 Memetic is licensed under AGPLv3. Included components retain their own licenses.
 Chaquopy 17.2.0 (MIT) https://github.com/chaquo/chaquopy/tree/17.2.0
