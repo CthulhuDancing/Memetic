@@ -33,29 +33,3 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 3
-
-  publish-share-test:
-    needs: build
-    if: github.ref == 'refs/heads/codex/reuse-shares' && contains(github.event.head_commit.message, '[publish-share]')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v5
-        with:
-          name: Memetic-debug
-      - name: Publish share test
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          mv app-debug.apk Memetic-0.3.1-debug.apk
-          digest=$(sha256sum Memetic-0.3.1-debug.apk | cut -d' ' -f1)
-          gh release create v0.3.1-share-test Memetic-0.3.1-debug.apk \
-            --target "$GITHUB_SHA" --prerelease --title "Memetic 0.3.1 · Repeated share test" \
-            --notes "Uninstall 0.3.0 first because the debug signing key changed. Install the ARM64 APK under Assets. Share two different public posts to Memetic in succession. Check that the second link appears and that Recents shows a single Memetic window. During a download the newest shared link waits until the current download ends.
-
-          [Source and build instructions](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA) · [Licenses](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA/app/src/main/assets/licenses)
-
-          SHA-256 \`$digest\`"
