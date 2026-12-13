@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+identity='CthulhuDancing <30942376+CthulhuDancing@users.noreply.github.com>'
+reject() {
+    echo "Memetic privacy check failed. Review author and committer before publishing. Do not bypass or reattribute others' work." >&2
+    exit 1
+}
+
+if [[ ${0##*/} != pre-push ]]; then
+    for field in GIT_AUTHOR_IDENT GIT_COMMITTER_IDENT; do
+        [[ $(git var "$field") == "$identity "* ]] || reject
+    done
+    exit 0
+fi
+
+# The audited history through this commit predates these hooks. Scan all
+# later commits, even on new branches and when pushing previously local merges.
+baseline=6a91ed1184be15eb8e875160f96e6290a39f7062
+exclude=()
+if git cat-file -e "$baseline^{commit}" 2>/dev/null; then
+    exclude=("^$baseline")
+fi
+while read -r local_ref oid remote_ref old_oid; do
+    [[ $oid =~ ^0+$ ]] && continue
+    if [[ $(git cat-file -t "$oid") == tag ]]; then
+        [[ $(git for-each-ref --format='%(taggername) %(taggeremail)' "$local_ref") == "$identity" ]] || reject
+    fi
+    git log --format='%an <%ae>%n%cn <%ce>' "$oid^{commit}" "${exclude[@]}" |
+        while IFS= read -r actual; do
+            [[ $actual == "$identity" ]] || reject
+        done
+done
