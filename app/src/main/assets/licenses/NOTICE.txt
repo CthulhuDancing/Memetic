@@ -1,0 +1,11 @@
+Memetic 0.2.0 offline engine test
+Source and build instructions: https://github.com/CthulhuDancing/Memetic/tree/v0.2.0-engine-test
+
+Memetic is licensed under AGPLv3. Included components retain their own licenses.
+Chaquopy 17.2.0 (MIT) https://github.com/chaquo/chaquopy/tree/17.2.0
+CPython 3.12.15 (PSF) https://github.com/python/cpython/tree/v3.12.15
+yt-dlp 2026.12.12 (Unlicense) https://pypi.org/project/yt-dlp/2026.12.12/
+OpenSSL 3.5.9 (Apache-2.0) Copyright 1998-2026 The OpenSSL Project Authors
+AndroidX and Kotlin use Apache-2.0. See OpenSSL.txt for the Apache-2.0 terms.
+The Python runtime also includes SQLite (public domain), liblzma from XZ
+Utils 5.4.6 (public domain), bzip2 1.0.8 and libffi. See adjacent notices.

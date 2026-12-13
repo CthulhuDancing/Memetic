@@ -12,7 +12,7 @@ This prerelease checks sample Instagram and X URLs offline. It cannot download v
 
 ## Build without GitHub Actions
 
-Use JDK 17, Android SDK 36, Build Tools 36.0.0 and the Gradle 8.14.3 wrapper. The minimum device version is Android 10 (API 29).
+Use Python 3.12, JDK 17, Android SDK 36, Build Tools 36.0.0 and the Gradle 8.14.3 wrapper. The minimum device version is Android 10 (API 29).
 
 ```sh
 ./gradlew :app:assembleDebug :app:lintDebug
@@ -21,15 +21,20 @@ Use JDK 17, Android SDK 36, Build Tools 36.0.0 and the Gradle 8.14.3 wrapper. Th
 
 In the dedicated Cloud workspace, run `source /workspace/.memetic-tools/activate.sh` and use the preinstalled `gradle` in place of `./gradlew`. The APK is at `app/build/outputs/apk/debug/app-debug.apk`. The script checks signing, ZIP alignment, package name and launcher, then prints the SHA-256 digest. Keep debug keys and binaries outside version control.
 
-The optional [Actions workflow](.github/workflows/build-android.yml) runs on pushes to the scaffold branch only when the head commit message includes `[verify-apk]`. Manual dispatch becomes available once the workflow is on the default branch. The zipped APK artifact expires after three days.
+The optional [Actions workflow](.github/workflows/build-android.yml) runs on pushes to codex branches only when the head commit message includes `[verify-apk]`. Manual dispatch is also available. The zipped APK artifact expires after three days.
+
+## Device checks
+
+- **0.1.0 passed.** The owner installed the GitHub prerelease and confirmed the launch screen on December 12, 2026.
+- **0.2.0 passed.** The owner confirmed that yt-dlp 2026.12.12 started on Android and recognized both sample URLs offline. Live downloads remain untested.
 
 ## Next milestones
 
-1. **Passed.** The owner installed the 0.1.0 GitHub prerelease and confirmed the launch screen.
-2. Test a pinned [youtubedl-android](https://github.com/yausername/youtubedl-android) runtime on arm64. Verify 16 KB page compatibility, package size and anonymous extraction on permitted samples from each service. [Instagram](https://github.com/yt-dlp/yt-dlp/blob/master/yt_dlp/extractor/instagram.py) rate limits and [X](https://github.com/yt-dlp/yt-dlp/blob/master/yt_dlp/extractor/twitter.py) login requirements can prevent access even for public links. Explain failures without requesting credentials.
-3. Route shared text and manual input through one URL validator. Pass supported links to a cancellable download job, report progress to Compose and publish completed MP4 files via MediaStore. Clean up partial files on cancellation or failure.
-4. Prefer compatible MP4 streams with audio. Evaluate FFmpeg only if merging is necessary. Start with engine updates bundled in signed APKs.
+1. Test live extraction on permitted public posts. Handle login requirements and rate limits without asking for credentials.
+2. Validate manual and shared links, report download progress, clean up cancelled jobs and publish completed MP4s through MediaStore.
 
-## Licensing
+## Engine and licensing
 
-Memetic uses [AGPLv3](LICENSE). The [0.18.1 wrapper metadata](https://repo.maven.apache.org/maven2/io/github/junkfood02/youtubedl-android/library/0.18.1/library-0.18.1.pom) declares GPLv3. Before distribution, verify the exact bundled Python, yt-dlp and native binaries, their licenses, notices and corresponding source obligations. No extraction runtime is included yet.
+Memetic uses [AGPLv3](LICENSE). This build embeds [Chaquopy 17.2.0](https://github.com/chaquo/chaquopy/tree/17.2.0) and CPython 3.12.15. The [yt-dlp wheel](https://pypi.org/project/yt-dlp/2026.12.12/) is pinned by version and SHA-256 in [requirements.txt](app/requirements.txt). Ship updates with the APK. No runtime updates or remote code downloads are enabled.
+
+The APK includes [license texts and notices](app/src/main/assets/licenses). The earlier youtubedl-android experiment is excluded, along with its Readline and GDBM binaries. FFmpeg is not included.

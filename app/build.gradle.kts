@@ -1,5 +1,6 @@
 plugins {
     id("com.android.application") version "8.11.1"
+    id("com.chaquo.python") version "17.2.0"
     id("org.jetbrains.kotlin.android") version "2.1.21"
     id("org.jetbrains.kotlin.plugin.compose") version "2.1.21"
 }
@@ -13,8 +14,9 @@ android {
         applicationId = "com.cthulhudancing.memetic"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
+        ndk { abiFilters += "arm64-v8a" }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -30,3 +32,12 @@ dependencies {
 }
 
 kotlin { jvmToolchain(17) }
+
+chaquopy {
+    defaultConfig {
+        version = "3.12"
+        pip {
+            install("-r", "requirements.txt")
+        }
+    }
+}

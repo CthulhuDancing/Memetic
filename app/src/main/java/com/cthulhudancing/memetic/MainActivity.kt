@@ -1,6 +1,10 @@
 package com.cthulhudancing.memetic
 
 import android.os.Bundle
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -18,6 +22,17 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+            val status = produceState(initialValue = getString(R.string.checking)) {
+                val app = applicationContext
+                value = try {
+                    val version = withContext(Dispatchers.IO) { checkEngine(app) }
+                    getString(R.string.passed, version)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    getString(R.string.failed, error.javaClass.simpleName)
+                }
+            }
             MaterialTheme(colorScheme = darkColorScheme(
                 background = Color(0xFF10191D),
                 primary = Color(0xFF72E6BD)
@@ -30,7 +45,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displayMedium)
                         Spacer(Modifier.height(24.dp))
-                        Text(stringResource(R.string.status), color = MaterialTheme.colorScheme.primary,
+                        Text(status.value, color = MaterialTheme.colorScheme.primary,
                             style = MaterialTheme.typography.titleLarge)
                         Spacer(Modifier.height(8.dp))
                         Text(stringResource(R.string.description))
