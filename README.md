@@ -29,11 +29,7 @@ The optional [Actions workflow](.github/workflows/build-android.yml) runs on pus
 
 - **0.1.0 passed.** The owner installed the GitHub prerelease and confirmed the launch screen on December 12, 2026.
 - **0.2.0 passed.** The owner confirmed that yt-dlp 2026.12.12 started on Android and recognized both sample URLs offline. Live downloads remain untested.
-
-## Next milestones
-
-1. Test live extraction on permitted public posts. Handle login requirements and rate limits without asking for credentials.
-2. Validate manual and shared links, report download progress, clean up cancelled jobs and publish completed MP4s through MediaStore.
+- **0.3.0 downloads passed.** The owner confirmed Instagram and X downloads by paste and Android sharing. Repeated shares opened new instances. A private video was inaccessible and one other failure could not be reproduced. Device cancellation remains unconfirmed.
 
 ## Engine and licensing
 
