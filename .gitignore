@@ -9,3 +9,10 @@ local.properties
 *.apk
 .env
 __pycache__/
+*.p12
+*.pfx
+*.pk8
+*.jks.b64
+*.p12.b64
+*.key
+*.idsig

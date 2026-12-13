@@ -1,0 +1,97 @@
+name: Signed Android prerelease
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/release-signing]
+
+permissions:
+  contents: read
+
+concurrency: memetic-release
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[sign-release]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"'
+      - run: ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: unsigned
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"'
+      - name: Sign with the pinned Memetic identity
+        env:
+          MEMETIC_KEYSTORE_BASE64: ${{ secrets.MEMETIC_KEYSTORE_BASE64 }}
+          MEMETIC_STORE_PASSWORD: ${{ secrets.MEMETIC_STORE_PASSWORD }}
+        run: ./scripts/sign-release.sh app-release-unsigned.apk Memetic.apk
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: signed
+          path: Memetic.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: signed
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"'
+      - run: ./scripts/verify-apk.sh Memetic.apk
+      - name: Publish verified APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          badging=$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging Memetic.apk)
+          version=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" <<<"$badging")
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          file="Memetic-$version.apk"
+          mv Memetic.apk "$file"
+          digest=$(sha256sum "$file" | cut -d' ' -f1)
+          gh release create "v$version" "$file" --target "$GITHUB_SHA" --prerelease \
+            --title "Memetic $version" \
+            --notes "Install $file from Assets. Uninstall older debug builds (0.4.0 and earlier) once. Keep signed builds installed when updating.
+
+          [Source and build instructions](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA) · [Licenses](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA/app/src/main/assets/licenses)
+
+          SHA-256 \`$digest\`"

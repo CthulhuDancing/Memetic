@@ -1,5 +1,5 @@
-Memetic 0.4.0 session queue
-Source and build instructions: https://github.com/CthulhuDancing/Memetic/tree/v0.4.0-queue-test
+Memetic 0.4.1 session queue
+Source and build instructions: https://github.com/CthulhuDancing/Memetic/tree/v0.4.1
 
 Memetic is licensed under AGPLv3. Included components retain their own licenses.
 Chaquopy 17.2.0 (MIT) https://github.com/chaquo/chaquopy/tree/17.2.0

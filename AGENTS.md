@@ -7,3 +7,4 @@
 - Keep processing on Android. Support authorized public Instagram and X videos only. Minimize permissions and dependencies. No backend, accounts, ads, analytics or telemetry.
 - Validate installation and launch before adding extraction. Distinguish build checks from actual device results.
 - When a milestone passes its acceptance checks, merge its branch into `main` and push. Verify that GitHub’s `main` contains the milestone tip, then delete that branch on GitHub and locally. Keep unfinished branches open.
+- Publish installable updates only through the stable signing process in [SIGNING.md](SIGNING.md). Never change the pinned signing identity or publish debug builds as updates.
