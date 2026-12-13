@@ -68,9 +68,14 @@ class EngineTest(unittest.TestCase):
                 response.headers = {"Content-Length": "4096"}
                 self.assertEqual(engine.transfer(response, Path(tmp) / 'test', Flag(cancelled), Flag(-1)), expected)
 
+    def test_media_failure_is_distinct_from_lookup(self):
+        with patch.object(engine.YoutubeDL, 'extract_info', return_value={'url': 'https://video.twimg.com/a.mp4'}), \
+                patch.object(engine.YoutubeDL, 'urlopen', side_effect=RuntimeError('connection lost')):
+            self.assertEqual(engine.download('https://x.com/user/status/123', None, Flag(False), Flag(-1)), 'transfer')
+
     def test_access_errors(self):
         with patch.object(engine.YoutubeDL, 'extract_info') as extract:
             for message, result in [('login required', 'restricted'), ('HTTP 429', 'limit'),
-                                    ('no video found', 'format'), ('connection lost', 'network')]:
+                                    ('no video found', 'format'), ('connection lost', 'lookup'), ('timed out', 'timeout')]:
                 extract.side_effect = RuntimeError(message)
                 self.assertEqual(engine.download("https://x.com/user/status/123", None, Flag(False), Flag(-1)), result)

@@ -22,9 +22,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null && intent.action == Intent.ACTION_SEND) {
-            downloads.link = intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty().take(8192)
-        }
+        if (savedInstanceState == null) receiveShare(intent)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(
                 background = Color(0xFF10191D), primary = Color(0xFF72E6BD)
@@ -35,10 +33,23 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        receiveShare(intent)
+    }
+
+    private fun receiveShare(intent: Intent) {
+        if (intent.action == Intent.ACTION_SEND) {
+            downloads.input.share(intent.getCharSequenceExtra(Intent.EXTRA_TEXT))
+        }
+    }
 }
 
 @Composable
 private fun DownloadScreen(model: Downloads) {
+    val input = model.input
     val focus = LocalFocusManager.current
     Column(
         Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -48,14 +59,17 @@ private fun DownloadScreen(model: Downloads) {
         Text("Memetic", style = MaterialTheme.typography.displayMedium)
         Text("Save a public Instagram or X video you have permission to download.")
         OutlinedTextField(
-            value = model.link,
-            onValueChange = { model.link = it.take(8192) },
+            value = input.text,
+            onValueChange = input::edit,
             label = { Text("Post or Reel link") },
             modifier = Modifier.fillMaxWidth(),
             maxLines = 4,
-            enabled = !model.busy
+            enabled = !input.busy
         )
-        if (model.busy) {
+        if (input.busy) {
+            if (input.hasPending) {
+                Text("Latest shared link waiting. It will appear when this download ends.")
+            }
             val n = model.percent
             Text(when {
                 model.cancelling -> "Cancelling…"
@@ -73,10 +87,10 @@ private fun DownloadScreen(model: Downloads) {
         } else {
             Button(
                 onClick = { focus.clearFocus(); model.start() },
-                enabled = model.link.isNotBlank(),
+                enabled = input.text.isNotBlank(),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)
             ) { Text("Save video") }
-            if (model.message.isNotBlank()) Text(model.message, color = MaterialTheme.colorScheme.primary)
+            if (input.message.isNotBlank()) Text(input.message, color = MaterialTheme.colorScheme.primary)
         }
         Text("Keep Memetic open until saving finishes. For posts with several videos, only the first compatible MP4 is saved.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
