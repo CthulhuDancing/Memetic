@@ -1,5 +1,6 @@
 plugins {
     id("com.android.application") version "8.11.1"
+    id("com.chaquo.python") version "17.2.0"
     id("org.jetbrains.kotlin.android") version "2.1.21"
     id("org.jetbrains.kotlin.plugin.compose") version "2.1.21"
 }
@@ -22,14 +23,21 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
-    packaging { jniLibs.useLegacyPackaging = true }
 }
 
 dependencies {
-    implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
     implementation(platform("androidx.compose:compose-bom:2025.06.01"))
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.compose.material3:material3")
 }
 
 kotlin { jvmToolchain(17) }
+
+chaquopy {
+    defaultConfig {
+        version = "3.12"
+        pip {
+            install("-r", "requirements.txt")
+        }
+    }
+}
