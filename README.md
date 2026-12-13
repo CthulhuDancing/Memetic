@@ -42,7 +42,7 @@ The optional [Actions workflow](.github/workflows/build-android.yml) runs on pus
 - **0.4.1 accepted.** The first signed queue build received positive device feedback. Shared links required an extra Save tap.
 - **0.4.2 and 0.4.3 pending.** Verify immediate downloads from Share, no duplicates when returning from Recents and local playback from saved cards.
 - **0.4.4 partially tested.** An Instagram photo saved as a 150 × 150 preview.
-- **0.4.5 pending.** Verify an in-place update and download the same Instagram photo again. Check that the new copy is 1328 pixels wide in Gallery. Check that a public X photo and a video still save and open from History.
+- **0.4.5 accepted.** The owner confirmed that downloading the affected Instagram post again produced a sharp photo on the Galaxy S25 Edge. X photo and video checks remain unconfirmed for this release.
 
 ## Engine and licensing
 
