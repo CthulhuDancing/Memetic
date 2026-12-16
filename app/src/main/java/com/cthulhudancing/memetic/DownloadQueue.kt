@@ -18,7 +18,8 @@ class DownloadQueue {
         val item: Item,
         val status: Status,
         val detail: String,
-        val media: Media? = null
+        val media: Media? = null,
+        val instagramUrl: String? = null
     ) {
         init {
             require((status == Status.SAVED) == (media != null))
@@ -70,11 +71,20 @@ class DownloadQueue {
         return pending.removeAt(0).also { active = it }
     }
 
-    fun finish(item: Item, status: Status, detail: String, media: Media? = null) {
+    fun finish(item: Item, status: Status, detail: String, media: Media? = null, instagramUrl: String? = null) {
         check(active == item)
-        finished.add(0, Result(item, status, detail, media))
+        finished.add(0, Result(item, status, detail, media, instagramUrl))
         active = null
     }
+
+    fun fail(item: Item, reason: String, fallback: String) {
+        val url = audienceUrl.matchEntire(reason)?.groupValues?.get(1)
+        val detail = if (url == null) fallback else
+            "Instagram limits who can see this post. Open it and choose Download if available."
+        finish(item, Status.FAILED, detail, instagramUrl = url)
+    }
+
+    private val audienceUrl = Regex("""audience:(https://www\.instagram\.com/(?:reel|p|tv)/[A-Za-z0-9_-]+/)""")
 
     fun clearHistory() = finished.clear()
 }

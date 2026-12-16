@@ -8,6 +8,18 @@ import org.junit.Test
 class DownloadQueueTest {
     private val q = DownloadQueue()
 
+    @Test fun onlyCanonicalInstagramPostsGetAnExternalAction() {
+        val url = "https://www.instagram.com/reel/sample_123/"
+        for (reason in listOf("audience:$url", "lookup", "audience:https://www.instagram.com.evil.org/p/a/",
+                "audience:${url}?extra=1")) {
+            add("shared text")
+            q.fail(q.begin()!!, reason, "fallback")
+            val result = q.history.first()
+            assertEquals(Status.FAILED, result.status)
+            assertEquals(if (reason == "audience:$url") url else null, result.instagramUrl)
+        }
+    }
+
     private fun add(link: String) {
         q.edit(link)
         q.submit()

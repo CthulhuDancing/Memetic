@@ -39,6 +39,20 @@ class EngineTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 engine.post(url)
 
+    def test_audience_restriction(self):
+        with patch.object(engine.YoutubeDL, "extract_info") as extract, \
+                patch.object(engine.YoutubeDL, "urlopen") as transfer:
+            extract.side_effect = Exception("This content isn't available to everyone: "
+                                            "It can't be seen by certain audiences.")
+            link = "Try https://instagram.com/reels/sample_123/?hvrq=tracking"
+            self.assertEqual(engine.download(link, None, Flag(False), Flag(-1)),
+                             "audience:https://www.instagram.com/reel/sample_123/")
+            self.assertEqual(engine.download("https://x.com/example/status/123", None,
+                                             Flag(False), Flag(-1)), "lookup")
+            extract.side_effect = Exception("Unknown error")
+            self.assertEqual(engine.download(link, None, Flag(False), Flag(-1)), "lookup")
+            transfer.assert_not_called()
+
     def test_selection(self):
         def fmt(domain, height, **options):
             return dict(url=f'https://{domain}/video.mp4', height=height, **options)

@@ -79,7 +79,7 @@ class Downloads(private val app: Application) : AndroidViewModel(app) {
                     is Unfinished -> if (stop.get() || result.reason == "cancel") {
                         queue.finish(item, DownloadQueue.Status.CANCELLED, "")
                     } else {
-                        queue.finish(item, DownloadQueue.Status.FAILED, errorMessage(result.reason))
+                        queue.fail(item, result.reason, errorMessage(result.reason))
                     }
                 }
                 item = queue.begin() ?: break

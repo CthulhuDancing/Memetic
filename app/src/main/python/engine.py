@@ -139,6 +139,9 @@ def download(text, output, stop, progress):
                 return transfer(response, output, stop, progress, photo=video is None)
     except Exception as exc:
         message = str(exc).lower()
+        if platform == 'Instagram' and stage == 'lookup' and (
+                "isn't available to everyone" in message or "can't be seen by certain audiences" in message):
+            return 'audience:' + url
         if '429' in message or 'rate-limit' in message:
             return 'limit'
         if any(word in message for word in ('login', 'log in', 'sign in', 'private', 'protected', 'not authorized', '403', 'cookies')):

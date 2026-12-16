@@ -61,9 +61,19 @@ class MainActivity : ComponentActivity() {
                 outlineVariant = Color(0xFF344A5E)
             )) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    DownloadScreen(downloads, ::openMedia)
+                    DownloadScreen(downloads, ::openMedia, ::openInstagram)
                 }
             }
+        }
+    }
+
+    private fun openInstagram(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, "Install Instagram or a browser to open this post.", Toast.LENGTH_LONG).show()
+        } catch (_: SecurityException) {
+            Toast.makeText(this, "Could not open Instagram.", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -107,7 +117,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun DownloadScreen(model: Downloads, openMedia: (DownloadQueue.Media) -> Unit) {
+private fun DownloadScreen(model: Downloads, openMedia: (DownloadQueue.Media) -> Unit, openInstagram: (String) -> Unit) {
     val q = model.queue
     val focus = LocalFocusManager.current
     val scroll = rememberLazyListState()
@@ -190,6 +200,8 @@ private fun DownloadScreen(model: Downloads, openMedia: (DownloadQueue.Media) ->
                 if (media != null) {
                     Text(action, color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelLarge)
+                } else if (result.instagramUrl != null) {
+                    TextButton(onClick = { openInstagram(result.instagramUrl) }) { Text("Open Instagram") }
                 } else {
                     TextButton(onClick = { model.retry(result) }) { Text("Retry") }
                 }
