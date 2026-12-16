@@ -2,20 +2,21 @@
 
 Memetic saves public Instagram and X photos and videos directly to your Android phone. It’s designed for people comfortable installing a signed APK from GitHub who want a simple way to save media they have permission to download. It runs on the device without a Memetic server, account, ads or analytics.
 
-[**Download Memetic 0.4.7 · Signed APK**](https://github.com/CthulhuDancing/Memetic/releases/download/v0.4.7/Memetic-0.4.7.apk) · [Release page](https://github.com/CthulhuDancing/Memetic/releases/tag/v0.4.7)
+[**Download Memetic 0.4.8 · Signed APK**](https://github.com/CthulhuDancing/Memetic/releases/download/v0.4.8/Memetic-0.4.8.apk) · [Release page](https://github.com/CthulhuDancing/Memetic/releases/tag/v0.4.8)
 
-1. Install **Memetic-0.4.7.apk** from **Assets** on an ARM64 phone running Android 10 or newer. If you have a signed release from 0.4.1 onward installed, choose **Update**. Older debug builds (0.4.0 and earlier) require a one-time uninstall.
+1. Install **Memetic-0.4.8.apk** from **Assets** on an ARM64 phone running Android 10 or newer. If you have a signed release from 0.4.1 onward installed, choose **Update**. Older debug builds (0.4.0 and earlier) require a one-time uninstall.
 2. Choose **Share → Memetic** on an Instagram or X post you have permission to save. The download starts immediately. Additional shares join the queue in arrival order.
 3. For manual entry, paste the HTTPS link and tap **Save** or **Queue**. X links copied from the web media viewer work as post links. You can cancel a waiting or active download.
 4. Tap a **Saved** card in **History** to open the file with an Android image viewer or video player. **Retry** puts a failed or cancelled item at the end of the queue. **Clear** removes only finished entries.
+5. If Instagram limits the audience, tap **Open Instagram** to open the post in Instagram or your browser. Use Instagram’s **Download** option if available. Memetic cannot save that post directly.
 
 The list stays in memory while you switch apps or rotate the screen. Removing Memetic from Recents or losing the app process ends the session. Keep Memetic open until the queue finishes. Saved photos stay in **Pictures/Memetic** as JPEG, PNG or WebP. Saved videos stay in **Movies/Memetic**.
 
 Each download saves one file. For posts with multiple attachments, Memetic selects the first compatible direct MP4 when available, or the first supported photo. An X link ending in `/photo/2` can select a specific attachment. Processing stays on the phone without signing in or merging separate audio and video streams. Saving contacts the platform and its media servers and temporarily uses space for a second copy. Cancellation may wait for a network request to finish.
 
-[Source and build instructions for 0.4.7](https://github.com/CthulhuDancing/Memetic/tree/v0.4.7)
+[Source and build instructions for 0.4.8](https://github.com/CthulhuDancing/Memetic/tree/v0.4.8)
 
-[Signing and certificate verification](https://github.com/CthulhuDancing/Memetic/blob/v0.4.7/SIGNING.md)
+[Signing and certificate verification](https://github.com/CthulhuDancing/Memetic/blob/v0.4.8/SIGNING.md)
 
 ## Project direction
 
